@@ -23,7 +23,7 @@ ROOT="$PWD"
 DRY=""
 [[ "${1:-}" == "--dry-run" ]] && DRY="--dry-run"
 
-echo "==> Rendering legal pages from lib/src/legal/legal_page.dart"
+echo "==> Rendering legal pages from landing/legal/*.txt"
 python3 landing/generate_legal.py
 
 echo "==> Publishing landing/ to $HOST:$REMOTE_ROOT"

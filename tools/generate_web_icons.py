@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Render the browser and PWA icons for the web build from the neat mark.
 
-Writes web/favicon.png and web/icons/*.png, which `flutter build web` copies to
-/favicon.png and /icons/ — the landing page, the legal pages and the app shell
-all point at those URLs.
+Writes web/favicon.png, web/favicon.ico and web/icons/*.png. The site itself is
+published from landing/, so copy favicon.png, favicon.ico, Icon-192.png and
+Icon-512.png into landing/ (and landing/icons/) afterwards — see docs/website.md.
 
 The mark itself (landing/brand/logo-dark.png) is a near-white script "n" on
 transparency, which would disappear against a light browser tab strip, so every

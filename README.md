@@ -1,129 +1,139 @@
-# neat
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="landing/brand/logo-dark.png">
+    <img src="landing/brand/logo-light.png" width="72" alt="Neat">
+  </picture>
+</p>
 
-The Flutter client for Neat — a hyperlocal social app, one feed per Greek city.
+<h1 align="center">Neat</h1>
 
-## Getting started
+<p align="center">
+  <strong>A social network with one feed per city.</strong><br>
+  You post in the city you live in. Every other city in Greece you can watch.
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/gr/app/id6748038152">App Store</a> ·
+  <a href="https://play.google.com/store/apps/details?id=gr.app.neat">Google Play</a> ·
+  <a href="https://neatapp.gr">neatapp.gr</a> ·
+  <a href="https://github.com/rrizos/neatbackend">Backend repo</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/feed.jpg" width="250" alt="A city feed: Thessaloniki">
+  <img src="docs/images/virals.jpg" width="250" alt="Virals: the top posts in a city this month">
+  <img src="docs/images/map.jpg" width="250" alt="The map of Greece, about to drop into Patras in Spectator Mode">
+</p>
+
+---
+
+## What Neat is
+
+Every social app shows you what the rest of the world is doing. Almost none of
+them show you what happened on your street today — the most interesting thing
+that happened in your city this afternoon may never surface anywhere.
+
+Neat splits Greece into cities, and every city has its own feed:
+
+- **You post where you live.** The city you choose at sign-up is the one you
+  can post, like and comment in. That restriction is the product: it is what
+  keeps a city's feed made of the people who are actually there.
+- **You can watch everywhere else.** Tap any city on the map and you are in its
+  feed in **Spectator Mode** — read-only, so you see Patras the way people in
+  Patras see it, without changing it.
+- **Ελλάδα** is the one national feed, for the conversations every city shares.
+- **Virals** ranks the ten biggest posts in each city by day, week and month.
+- **Direct messages, events and a live map** round it out: DMs with photos,
+  voice notes and view-once pictures; official and community events with
+  attendance; and a map of Greece whose pins warm up when a city is unusually
+  busy.
+
+Cities open as they reach critical mass. Athens and Thessaloniki are open from
+day one; every other city is **locked** until enough locals have joined (100
+to 300 people, depending on its size). A locked city shows how close it is, its
+people use the national feed in the meantime, and personal invite links and a
+street-poster ambassador programme bring the rest of the city in.
+
+Neat is live on iOS and Android, Greek-first with a full English translation,
+and covers 76 Greek cities.
+
+## This repository
+
+This is the **mobile app** (Flutter, iOS + Android) and the **marketing site**
+at neatapp.gr. The API, the realtime messaging server, the video pipeline and
+the admin tools live in **[rrizos/neatbackend](https://github.com/rrizos/neatbackend)**.
+
+```mermaid
+flowchart LR
+    subgraph app["This repo · Flutter app"]
+        ui["Screens"]
+        api["api.dart<br/>HTTPS + JSON"]
+        rt["realtime_service.dart<br/>WebSocket"]
+        push["push_service.dart<br/>FCM"]
+        ui --> api & rt & push
+    end
+    subgraph server["neatbackend · Django"]
+        nginx["nginx<br/>neatapp.gr"]
+        views["JSON views"]
+        chan["Channels<br/>(DM socket)"]
+        worker["video worker"]
+    end
+    api --> nginx --> views
+    rt --> nginx --> chan
+    views -.-> fcm["Firebase Cloud Messaging"] -.-> push
+    worker -.- views
+```
+
+| Path | What it is |
+|---|---|
+| [`lib/src/home/`](lib/src/home) | The main shell: feeds, composer, Virals and search, notifications, Spectator Mode |
+| [`lib/src/messages/`](lib/src/messages) | Inbox and conversations, DM media cache |
+| [`lib/src/events/`](lib/src/events) | Official and community events |
+| [`lib/src/map/`](lib/src/map) | The map of Greece (native MapKit on iOS, MapKit JS on Android), city data, locator |
+| [`lib/src/profile/`](lib/src/profile) | Profiles, followers, avatar editing |
+| [`lib/src/auth/`](lib/src/auth) | Onboarding, sign-in (email, Apple, Google), username and city setup |
+| [`lib/src/settings/`](lib/src/settings), [`lib/src/admin/`](lib/src/admin) | Settings; the in-app admin panel (analytics, security log, reports, users) |
+| [`lib/src/core/`](lib/src/core) | API client, realtime, push, upload queue, caches, post card, shared widgets |
+| [`lib/l10n/`](lib/l10n) | Greek and English strings (478 keys each) |
+| [`ios/Runner/`](ios/Runner), [`android/`](android) | Native code: the MapKit map view, background uploads, the iOS 26 tab bar, share targets |
+| [`landing/`](landing) | neatapp.gr: the landing page, Terms and Privacy |
+| [`test/`](test) | Unit and widget tests |
+
+## Documentation
+
+| Doc | Read it for |
+|---|---|
+| [Features](docs/features.md) | Every feature: what the user sees, which code does it, which endpoint it calls |
+| [Architecture](docs/architecture.md) | How the app is put together: networking, realtime, push, media, map, state, localization |
+| [Releasing](docs/releasing.md) | Store releases and over-the-air Shorebird patches |
+| [Website](docs/website.md) | neatapp.gr, the legal pages, and how they are published |
+
+## Running it
+
+Requires Flutter 3.44 (Dart 3.12) and, for iOS, Xcode with CocoaPods.
 
 ```sh
 flutter pub get
-flutter run
+flutter run          # talks to production, https://neatapp.gr
 ```
 
-## Shipping updates without a store review (Shorebird)
+The server is a compile-time setting, so a build can be pointed at a staging
+backend with `--dart-define=NEAT_API_BASE_URL=https://<host>`. Keep it HTTPS:
+the realtime socket address is derived from it by swapping the scheme for
+`wss://`. The [backend README](https://github.com/rrizos/neatbackend#running-it-locally)
+covers running the server.
 
-Dart-only changes — a layout fix, a wrong string, a bad condition — can be
-pushed to installed apps as a *patch* instead of a release. Native changes
-(plugins, `android/`, `ios/`, assets, the pubspec's dependency list, the app
-version) still need a real store release.
-
-One-time setup on a machine that will cut releases:
+## Tests
 
 ```sh
-curl --proto '=https' --tlsv1.2 \
-  https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh -sSf | bash
-shorebird login   # opens a browser
-shorebird init    # creates the app, writes shorebird.yaml, registers it as an asset
+flutter test        # 64 tests
+flutter analyze
 ```
 
-`shorebird doctor` checks the project over; the only thing it finds that is
-worth acting on here is the missing `shorebird.yaml`, since Neat does not ship
-a macOS build. `shorebird init` is what produces that file (it holds the app
-id) and adds it to the pubspec's asset list. Everything else is already in place: the
-`shorebird_code_push` dependency, and `CodePushService` in
-[lib/src/core/code_push_service.dart](lib/src/core/code_push_service.dart),
-which `main()` kicks off fire-and-forget on every launch.
+The tests cover the pieces most likely to fail quietly: the offline profile-save
+queue, avatar propagation, link-preview parsing and caching, error scrubbing,
+nearest-city lookup, deleted-post detection and the cold-start route.
 
-Then, per store release:
+## Licence
 
-```sh
-shorebird release --platforms android      # instead of flutter build appbundle
-shorebird release --platforms ios          # instead of flutter build ipa
-```
-
-and for each fix in between:
-
-```sh
-shorebird patch --platforms android --release-version 2.0.3+16
-shorebird patch --platforms ios     --release-version 2.0.3+16
-```
-
-`--release-version` is the release the patch attaches to, and it must be the
-version people already have installed — the pubspec version at the time that
-release was cut, not the one in the working tree. `--release-version=latest`
-targets the most recently updated release.
-
-A patch only ever applies to the release it was cut from, so bump the version
-and cut a fresh release whenever anything native changes. Patches are
-downloaded in the background and boot on the app's next cold start — nothing
-interrupts a session, and nothing prompts for a restart. Settings shows the
-running patch number once one has been applied, which is the number worth
-asking for in a bug report.
-
-`shorebird.yaml` belongs in git: the app id is not a secret, and a build made
-without it silently ships an app that can never be patched.
-
-Checking and undoing:
-
-```sh
-shorebird releases list
-shorebird patches list --release-version 2.0.3+16
-shorebird preview                      # run a release + its patch on a device
-shorebird patches promote --release-version 2.0.3+16 --patch-number 1
-```
-
-The last one moves a patch onto the `stable` track — only needed if a patch
-was published to `beta`/`staging` first (`shorebird patch --track beta`), which
-is the safe way to try a fix on yourself before everyone gets it.
-
-A bad patch is rolled back from the [console](https://console.shorebird.dev) —
-devices fall back to the last good code on their next launch. Nothing can
-"unbrick" a bad *release*, though, which is the reason patches exist.
-
-## Web
-
-`neatapp.gr` serves the marketing site and the web app from a single origin, so
-a shared post link previews and opens without an `app.` subdomain hop:
-
-| URL                  | Serves                                                |
-| -------------------- | ----------------------------------------------------- |
-| `/`                  | landing page (`landing/index.html`)                    |
-| `/privacy`, `/terms` | legal pages, generated from `landing/legal/*.txt`       |
-| `/app`               | the Flutter web app                                    |
-| `/post/<id>`         | the Flutter web app, with Open Graph tags injected by `netlify/edge-functions/post-meta.js` |
-| `/api/*`, `/media/*` | proxied to the backend (see `netlify.toml`)            |
-
-Build and deploy:
-
-```sh
-tools/build_web.sh            # assemble build/netlify
-tools/build_web.sh --deploy   # …and push it to production
-```
-
-### Updating the Terms and the Privacy Policy
-
-`landing/legal/{terms,privacy}.{el,en}.txt` is the single source of truth. The
-app does not ship its own copy — Settings and the signup screen link out to
-`/terms` and `/privacy` (see `lib/src/core/legal_links.dart`), so editing the
-text and redeploying updates every installed client with no app release.
-
-```sh
-$EDITOR landing/legal/privacy.el.txt
-tools/build_web.sh --deploy
-```
-
-The plain-text format is load-bearing: first line is the document title,
-second is the "last updated" line, then numbered `1. HEADING` sections whose
-bodies are paragraphs and `•` bullets.
-
-Two image sets are generated from `landing/brand/logo-dark.png` and committed
-rather than built each time. Both need Pillow; re-run them after a logo change:
-
-```sh
-python3 landing/generate_og_default.py   # landing/brand/og-default.png — the
-                                         # social card for posts with no image
-python3 tools/generate_web_icons.py      # web/favicon.png + web/icons/* — the
-                                         # browser tab and PWA icons
-```
-
-The mark is a near-white script "n" on transparency, so the icons put it on the
-brand's dark paper; left bare it would vanish against a light browser tab.
+Proprietary. © 2026 Neat. All rights reserved.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render brand/og-default.png — the 1200x630 card used as the social preview
-for posts that have no image of their own (see netlify/edge-functions/og-image.js).
+for posts that have no image of their own (served by the backend's /post/<id>/og-image).
 
 Run after changing the logo or the tagline:  python3 landing/generate_og_default.py
 """

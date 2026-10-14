@@ -6,7 +6,7 @@ import 'api.dart';
 
 /// The Terms and the Privacy Policy live on the website, not in the bundle, so
 /// the text can be revised by redeploying neatapp.gr instead of shipping a new
-/// build. The source copy is in landing/legal/ — see tools/build_web.sh.
+/// build. The source copy is in landing/legal/ — see docs/website.md.
 ///
 /// The pages are Greek by default and take ?lang=en, matching the app's own
 /// language switch.
