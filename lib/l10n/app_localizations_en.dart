@@ -1593,4 +1593,84 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cityChangeHint =>
       'Tap to change. You can change your city once a month.';
+
+  @override
+  String get eventsTitle => 'Events';
+
+  @override
+  String get eventsFeatured => 'Featured';
+
+  @override
+  String eventsUpcomingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count upcoming events',
+      one: '1 upcoming event',
+      zero: 'Nothing coming up yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventsWhenAnytime => 'Any day';
+
+  @override
+  String get eventsWhenToday => 'Today';
+
+  @override
+  String get eventsWhenTomorrow => 'Tomorrow';
+
+  @override
+  String get eventsWhenWeekend => 'This weekend';
+
+  @override
+  String get eventsWhenWeek => 'This week';
+
+  @override
+  String get eventsWhenMonth => 'This month';
+
+  @override
+  String eventsGoing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count going',
+      one: '1 going',
+      zero: 'Be the first to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventsYoureGoing => 'You\'re going';
+
+  @override
+  String get eventsTickets => 'Tickets';
+
+  @override
+  String get eventsRecent => 'Earlier this week';
+
+  @override
+  String get eventsEmptyTitle => 'Nothing on yet';
+
+  @override
+  String get eventsEmptyBody =>
+      'Be the first to put something on in your city.';
+
+  @override
+  String get eventsOfficialBadge => 'Official';
+
+  @override
+  String get eventsCommunityBadge => 'Community';
+
+  @override
+  String eventsOrganizedBy(String name) {
+    return 'Organised by $name';
+  }
+
+  @override
+  String eventsCommentsCount(int count) {
+    return 'Comments ($count)';
+  }
 }

@@ -2965,6 +2965,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to change. You can change your city once a month.'**
   String get cityChangeHint;
+
+  /// No description provided for @eventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get eventsTitle;
+
+  /// No description provided for @eventsFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get eventsFeatured;
+
+  /// Under the events page title
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing coming up yet} =1{1 upcoming event} other{{count} upcoming events}}'**
+  String eventsUpcomingCount(int count);
+
+  /// No description provided for @eventsWhenAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day'**
+  String get eventsWhenAnytime;
+
+  /// No description provided for @eventsWhenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get eventsWhenToday;
+
+  /// No description provided for @eventsWhenTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get eventsWhenTomorrow;
+
+  /// No description provided for @eventsWhenWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'This weekend'**
+  String get eventsWhenWeekend;
+
+  /// No description provided for @eventsWhenWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get eventsWhenWeek;
+
+  /// No description provided for @eventsWhenMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get eventsWhenMonth;
+
+  /// How many people are going to an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Be the first to go} =1{1 going} other{{count} going}}'**
+  String eventsGoing(int count);
+
+  /// No description provided for @eventsYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get eventsYoureGoing;
+
+  /// No description provided for @eventsTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets'**
+  String get eventsTickets;
+
+  /// No description provided for @eventsRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier this week'**
+  String get eventsRecent;
+
+  /// No description provided for @eventsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on yet'**
+  String get eventsEmptyTitle;
+
+  /// No description provided for @eventsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to put something on in your city.'**
+  String get eventsEmptyBody;
+
+  /// No description provided for @eventsOfficialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get eventsOfficialBadge;
+
+  /// No description provided for @eventsCommunityBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get eventsCommunityBadge;
+
+  /// No description provided for @eventsOrganizedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Organised by {name}'**
+  String eventsOrganizedBy(String name);
+
+  /// No description provided for @eventsCommentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments ({count})'**
+  String eventsCommentsCount(int count);
 }
 
 class _AppLocalizationsDelegate

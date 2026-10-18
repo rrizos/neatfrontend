@@ -1606,4 +1606,84 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get cityChangeHint =>
       'Πάτησε για αλλαγή. Μπορείς να αλλάξεις πόλη μία φορά τον μήνα.';
+
+  @override
+  String get eventsTitle => 'Εκδηλώσεις';
+
+  @override
+  String get eventsFeatured => 'Ξεχωρίζουν';
+
+  @override
+  String eventsUpcomingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count προσεχείς εκδηλώσεις',
+      one: '1 προσεχής εκδήλωση',
+      zero: 'Τίποτα προσεχές ακόμα',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventsWhenAnytime => 'Όλες οι μέρες';
+
+  @override
+  String get eventsWhenToday => 'Σήμερα';
+
+  @override
+  String get eventsWhenTomorrow => 'Αύριο';
+
+  @override
+  String get eventsWhenWeekend => 'Σαββατοκύριακο';
+
+  @override
+  String get eventsWhenWeek => 'Αυτή την εβδομάδα';
+
+  @override
+  String get eventsWhenMonth => 'Αυτόν τον μήνα';
+
+  @override
+  String eventsGoing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count θα πάνε',
+      one: '1 θα πάει',
+      zero: 'Γίνε ο πρώτος που θα πάει',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventsYoureGoing => 'Θα πας';
+
+  @override
+  String get eventsTickets => 'Εισιτήρια';
+
+  @override
+  String get eventsRecent => 'Πρόσφατα';
+
+  @override
+  String get eventsEmptyTitle => 'Δεν υπάρχει ακόμα κάτι';
+
+  @override
+  String get eventsEmptyBody =>
+      'Γίνε ο πρώτος που θα οργανώσει κάτι στην πόλη σου.';
+
+  @override
+  String get eventsOfficialBadge => 'Επίσημη';
+
+  @override
+  String get eventsCommunityBadge => 'Κοινότητα';
+
+  @override
+  String eventsOrganizedBy(String name) {
+    return 'Διοργάνωση: $name';
+  }
+
+  @override
+  String eventsCommentsCount(int count) {
+    return 'Σχόλια ($count)';
+  }
 }

@@ -926,5 +926,54 @@
   "cityChangeHint": "Tap to change. You can change your city once a month.",
   "@cityChangeHint": {
     "description": "Shown under the city field when a change is allowed"
+  },
+  "eventsTitle": "Events",
+  "eventsFeatured": "Featured",
+  "eventsUpcomingCount": "{count, plural, =0{Nothing coming up yet} =1{1 upcoming event} other{{count} upcoming events}}",
+  "@eventsUpcomingCount": {
+    "description": "Under the events page title",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventsWhenAnytime": "Any day",
+  "eventsWhenToday": "Today",
+  "eventsWhenTomorrow": "Tomorrow",
+  "eventsWhenWeekend": "This weekend",
+  "eventsWhenWeek": "This week",
+  "eventsWhenMonth": "This month",
+  "eventsGoing": "{count, plural, =0{Be the first to go} =1{1 going} other{{count} going}}",
+  "@eventsGoing": {
+    "description": "How many people are going to an event",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventsYoureGoing": "You're going",
+  "eventsTickets": "Tickets",
+  "eventsRecent": "Earlier this week",
+  "eventsEmptyTitle": "Nothing on yet",
+  "eventsEmptyBody": "Be the first to put something on in your city.",
+  "eventsOfficialBadge": "Official",
+  "eventsCommunityBadge": "Community",
+  "eventsOrganizedBy": "Organised by {name}",
+  "@eventsOrganizedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsCommentsCount": "Comments ({count})",
+  "@eventsCommentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
