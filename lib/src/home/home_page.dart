@@ -3427,6 +3427,15 @@ class _TopBar extends StatelessWidget {
               ),
             ],
             if (activeCity == null) ...[
+              // Εκδηλώσεις. The page and its unseen-events dot were both
+              // already wired up here — there was simply nothing to tap, so
+              // the only way in was a notification about one.
+              _iconWithDot(
+                isLight: isLight,
+                showDot: hasOfficialEvents,
+                onTap: onEventsTap,
+                icon: Icons.event_outlined,
+              ),
               _iconWithDot(
                 isLight: isLight,
                 showDot: notifications > 0,
