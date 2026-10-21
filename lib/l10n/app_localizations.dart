@@ -2965,6 +2965,558 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to change. You can change your city once a month.'**
   String get cityChangeHint;
+
+  /// No description provided for @eventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get eventsTitle;
+
+  /// No description provided for @eventsFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get eventsFeatured;
+
+  /// Under the events page title
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing coming up yet} =1{1 upcoming event} other{{count} upcoming events}}'**
+  String eventsUpcomingCount(int count);
+
+  /// No description provided for @eventsWhenAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day'**
+  String get eventsWhenAnytime;
+
+  /// No description provided for @eventsWhenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get eventsWhenToday;
+
+  /// No description provided for @eventsWhenTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get eventsWhenTomorrow;
+
+  /// No description provided for @eventsWhenWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'This weekend'**
+  String get eventsWhenWeekend;
+
+  /// No description provided for @eventsWhenWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get eventsWhenWeek;
+
+  /// No description provided for @eventsWhenMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get eventsWhenMonth;
+
+  /// How many people are going to an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Be the first to go} =1{1 going} other{{count} going}}'**
+  String eventsGoing(int count);
+
+  /// No description provided for @eventsYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get eventsYoureGoing;
+
+  /// No description provided for @eventsTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets'**
+  String get eventsTickets;
+
+  /// No description provided for @eventsRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier this week'**
+  String get eventsRecent;
+
+  /// No description provided for @eventsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on yet'**
+  String get eventsEmptyTitle;
+
+  /// No description provided for @eventsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to put something on in your city.'**
+  String get eventsEmptyBody;
+
+  /// No description provided for @eventsOfficialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get eventsOfficialBadge;
+
+  /// No description provided for @eventsCommunityBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get eventsCommunityBadge;
+
+  /// No description provided for @eventsOrganizedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Organised by {name}'**
+  String eventsOrganizedBy(String name);
+
+  /// No description provided for @eventsCommentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments ({count})'**
+  String eventsCommentsCount(int count);
+
+  /// No description provided for @profileCityPostsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City posts'**
+  String get profileCityPostsLabel;
+
+  /// No description provided for @profileGreecePostsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Greece posts'**
+  String get profileGreecePostsLabel;
+
+  /// No description provided for @profileNoGreecePosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts from Greece yet'**
+  String get profileNoGreecePosts;
+
+  /// No description provided for @profileCityLikesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City likes'**
+  String get profileCityLikesLabel;
+
+  /// No description provided for @profileGreeceLikesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Greece likes'**
+  String get profileGreeceLikesLabel;
+
+  /// No description provided for @profileCitySavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City saved'**
+  String get profileCitySavedLabel;
+
+  /// No description provided for @profileGreeceSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Greece saved'**
+  String get profileGreeceSavedLabel;
+
+  /// No description provided for @greeceWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Greece'**
+  String get greeceWord;
+
+  /// No description provided for @composerHintGreece.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting to Greece'**
+  String get composerHintGreece;
+
+  /// No description provided for @composerPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a neat...'**
+  String get composerPlaceholder;
+
+  /// No description provided for @viralDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get viralDaily;
+
+  /// No description provided for @viralWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get viralWeekly;
+
+  /// No description provided for @viralMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get viralMonthly;
+
+  /// No description provided for @replaceAttachmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace?'**
+  String get replaceAttachmentTitle;
+
+  /// No description provided for @replaceAttachmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The new selection will replace what you already attached.'**
+  String get replaceAttachmentBody;
+
+  /// No description provided for @replaceAttachmentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replaceAttachmentConfirm;
+
+  /// No description provided for @copiedCheckmark.
+  ///
+  /// In en, this message translates to:
+  /// **'✓  Copied'**
+  String get copiedCheckmark;
+
+  /// No description provided for @copyInviteLinkWithLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite link'**
+  String get copyInviteLinkWithLabel;
+
+  /// No description provided for @copyInviteLinkPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyInviteLinkPlain;
+
+  /// No description provided for @lockedFeedSeeHow.
+  ///
+  /// In en, this message translates to:
+  /// **'See how it works'**
+  String get lockedFeedSeeHow;
+
+  /// No description provided for @lockedFeedUntilThenGreece.
+  ///
+  /// In en, this message translates to:
+  /// **'Until then you\'ll see the Greece feed.'**
+  String get lockedFeedUntilThenGreece;
+
+  /// No description provided for @greeceFeedPromoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Greece Feed'**
+  String get greeceFeedPromoTitle;
+
+  /// No description provided for @greeceFeedPromoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts from users across Greece, in one feed.'**
+  String get greeceFeedPromoBody;
+
+  /// No description provided for @greeceFeedPromoTryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get greeceFeedPromoTryNow;
+
+  /// No description provided for @greeceFeedPromoLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get greeceFeedPromoLater;
+
+  /// No description provided for @followingTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingTab;
+
+  /// No description provided for @invitePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it into WhatsApp, Instagram, or wherever you hang out.'**
+  String get invitePasteHint;
+
+  /// No description provided for @inviteUntilThenGreeceOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No need to wait: the Greece feed is already open for you.'**
+  String get inviteUntilThenGreeceOpen;
+
+  /// No description provided for @peopleWord.
+  ///
+  /// In en, this message translates to:
+  /// **'people'**
+  String get peopleWord;
+
+  /// No description provided for @inviteFriendsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteFriendsButton;
+
+  /// No description provided for @citySignupTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your city carefully! You can change city after 1 month.'**
+  String get citySignupTip;
+
+  /// No description provided for @lockedFeedMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {threshold} people'**
+  String lockedFeedMemberCount(int count, int threshold);
+
+  /// No description provided for @lockExplainerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The city unlocks once we reach {threshold} members. In the meantime you can browse the whole Greece feed or invite friends from your city!'**
+  String lockExplainerBody(int threshold);
+
+  /// No description provided for @tapToStartChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start a conversation'**
+  String get tapToStartChat;
+
+  /// No description provided for @sentAPostYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a post'**
+  String get sentAPostYou;
+
+  /// No description provided for @sentAPostThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a post'**
+  String get sentAPostThem;
+
+  /// No description provided for @sentAPhotoYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a photo'**
+  String get sentAPhotoYou;
+
+  /// No description provided for @sentAPhotoThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a photo'**
+  String get sentAPhotoThem;
+
+  /// No description provided for @sentAGifYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a GIF'**
+  String get sentAGifYou;
+
+  /// No description provided for @sentAGifThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a GIF'**
+  String get sentAGifThem;
+
+  /// No description provided for @sentVoiceYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent a voice message'**
+  String get sentVoiceYou;
+
+  /// No description provided for @sentVoiceThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a voice message'**
+  String get sentVoiceThem;
+
+  /// No description provided for @repliedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You replied'**
+  String get repliedYou;
+
+  /// No description provided for @repliedThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Replied'**
+  String get repliedThem;
+
+  /// No description provided for @youPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {msg}'**
+  String youPrefix(String msg);
+
+  /// No description provided for @sentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sentLabel;
+
+  /// No description provided for @typingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing...'**
+  String get typingLabel;
+
+  /// No description provided for @timeNowShort.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get timeNowShort;
+
+  /// No description provided for @timeMinutesShortSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}m'**
+  String timeMinutesShortSuffix(int n);
+
+  /// No description provided for @timeHoursShortSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}h'**
+  String timeHoursShortSuffix(int n);
+
+  /// No description provided for @timeDaysShortSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}d'**
+  String timeDaysShortSuffix(int n);
+
+  /// No description provided for @activeNowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get activeNowLabel;
+
+  /// No description provided for @activeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Active {n}m ago'**
+  String activeMinutesAgo(int n);
+
+  /// No description provided for @activeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Active {n}h ago'**
+  String activeHoursAgo(int n);
+
+  /// No description provided for @activeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Active {n}d ago'**
+  String activeDaysAgo(int n);
+
+  /// No description provided for @newMessagesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new messages · {time}'**
+  String newMessagesCount(int count, String time);
+
+  /// No description provided for @noConnectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check your connection and try again.'**
+  String get noConnectionError;
+
+  /// No description provided for @connectionTimeoutError.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out. Try again.'**
+  String get connectionTimeoutError;
+
+  /// No description provided for @somethingWentWrongRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get somethingWentWrongRetry;
+
+  /// No description provided for @requestFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed'**
+  String get requestFailedGeneric;
+
+  /// No description provided for @requestFailedWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed ({code})'**
+  String requestFailedWithCode(int code);
+
+  /// No description provided for @notifChannelActivityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get notifChannelActivityName;
+
+  /// No description provided for @notifChannelActivityDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Likes, followers, comments and other activity'**
+  String get notifChannelActivityDesc;
+
+  /// No description provided for @notifChannelMessagesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notifChannelMessagesName;
+
+  /// No description provided for @notifChannelMessagesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'New direct messages'**
+  String get notifChannelMessagesDesc;
+
+  /// No description provided for @savedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedLabel;
+
+  /// No description provided for @saveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveLabel;
+
+  /// No description provided for @saveFailedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed'**
+  String get saveFailedLabel;
+
+  /// No description provided for @conversationBlockedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'User blocked'**
+  String get conversationBlockedBanner;
+
+  /// No description provided for @messageInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message...'**
+  String get messageInputHint;
+
+  /// No description provided for @voiceDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message didn\'t download'**
+  String get voiceDownloadFailed;
+
+  /// No description provided for @voicePlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message won\'t play'**
+  String get voicePlaybackFailed;
+
+  /// No description provided for @voiceStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message didn\'t start'**
+  String get voiceStartFailed;
 }
 
 class _AppLocalizationsDelegate

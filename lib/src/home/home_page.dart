@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' show Random;
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,10 @@ import '../app.dart';
 import '../core/api.dart';
 import '../core/avatar_store.dart';
 import '../core/background_upload.dart';
+import '../core/comment_photo.dart';
+import '../core/city_names.dart';
+import '../core/invite_sheet.dart';
+import '../core/locale_state.dart';
 import '../core/link_preview.dart';
 import '../core/media_cache.dart';
 import '../core/mentions.dart';
@@ -225,6 +230,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // initState has returned, and the navigator isn't mounted yet either.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) PushService.instance.replayPending();
+      if (mounted) unawaited(_maybeShowGreeceAnnouncement());
     });
     _realtime.start();
     // Instant nav-badge updates on native, on top of the existing on-demand
@@ -392,6 +398,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Whether the server said there are posts older than the ones we hold.
   bool _hasOlderPosts = false;
   bool _loadingOlderPosts = false;
+
+  // ── Greece feed one-time announcement ────────────────────────
+
+  // v4: the popup now shows the feed's own dropdown rather than a flat
+  // illustration, so it is worth one more airing for everyone who dismissed v3.
+  static const _kGreeceAnnouncementKey = 'greece_announcement_v4';
+
+  Future<void> _maybeShowGreeceAnnouncement() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_kGreeceAnnouncementKey) == true) return;
+    if (!mounted) return;
+    await prefs.setBool(_kGreeceAnnouncementKey, true);
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      barrierDismissible: true,
+      builder: (_) => _GreecePopup(
+        city: widget.session.user.city,
+        onTryNow: () {
+          if (!mounted) return;
+          setState(() {
+            _feedScope = 'greece';
+            _nav = 0;
+            _showInlineProfile = false;
+          });
+          unawaited(_load());
+        },
+      ),
+    );
+  }
 
   Future<void> _load() async {
     try {
@@ -679,29 +717,47 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     if (!mounted) return;
     setState(() {
-      for (final item in _notificationsList) {
-        if (ids.contains(item.id)) {
-          final index = _notificationsList.indexOf(item);
-          if (index != -1) {
-            _notificationsList[index] = NotificationItem(
-              id: item.id,
-              actor: item.actor,
-              actorAvatarUrl: item.actorAvatarUrl,
-              verb: item.verb,
-              targetType: item.targetType,
-              targetId: item.targetId,
-              targetText: item.targetText,
-              imageUrl: item.imageUrl,
-              videoUrl: item.videoUrl,
-              isRead: true,
-              created: item.created,
-            );
-          }
+      for (var i = 0; i < _notificationsList.length; i++) {
+        if (ids.contains(_notificationsList[i].id)) {
+          _notificationsList[i] = _notificationsList[i].asRead();
         }
       }
     });
     // Half the icon badge is unread activity, so clearing some of it here has
     // to be reflected on the icon too.
+    unawaited(PushService.instance.refreshBadge());
+  }
+
+  /// Opening the tab is what counts as reading it.
+  ///
+  /// Marking one notification per tap left the badge lit over a list the user
+  /// had already looked through, and cleared it only for the handful of rows
+  /// they happened to open. Seeing the list is the act — so the whole lot is
+  /// marked read the moment it has been shown, server-side rather than only
+  /// for the fifty rows this page fetched, or the badge would survive on the
+  /// older ones underneath.
+  ///
+  /// Called *after* the sheet's own fetch has resolved, so the rows still
+  /// carry their unread highlight for the viewing that cleared them; they come
+  /// back plain the next time the tab is opened.
+  Future<void> _markAllNotificationsRead() async {
+    try {
+      await http.post(
+        notificationsEndpoint,
+        headers: authJsonHeaders(widget.session.token),
+        body: jsonEncode({'all': true}),
+      );
+    } catch (_) {
+      return; // Nothing was cleared, so leave the badge where it is.
+    }
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < _notificationsList.length; i++) {
+        if (!_notificationsList[i].isRead) {
+          _notificationsList[i] = _notificationsList[i].asRead();
+        }
+      }
+    });
     unawaited(PushService.instance.refreshBadge());
   }
 
@@ -1758,6 +1814,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           onFollow: _follow,
           onUnfollow: _unfollow,
           onOpenUserProfile: _pushProfileRoute,
+          onSeen: _markAllNotificationsRead,
           onTapItem: (item, eventType) async {
             await _markNotificationsRead([item]);
             if (!mounted) return;
@@ -2177,8 +2234,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           children: [
                             Text(
                               (_feedScope == 'greece' || (kLockedCitiesEnabled && widget.session.user.cityLocked))
-                                  ? 'Δημοσιεύετε στην Ελλάδα'
-                                  : 'Δημοσιεύετε στην ${widget.session.user.city}',
+                                  ? AppLocalizations.of(context).composerHintGreece
+                                  : (isEnglishLocale
+                                      ? 'Posting to ${cityDisplayName(widget.session.user.city)}'
+                                      : 'Δημοσιεύετε στην ${widget.session.user.city}'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -2225,7 +2284,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           ),
                                           cursorColor: dimColor,
                                           decoration: InputDecoration(
-                                            hintText: 'Δημοσιεύστε ενα neet...',
+                                            hintText: AppLocalizations.of(context).composerPlaceholder,
                                             hintStyle: TextStyle(
                                               color: isLight
                                                   ? const Color(0xff616161)
@@ -2583,6 +2642,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               hasScrollBody: false,
               child: _LockedFeedPlaceholder(
                 city: widget.session.user.city,
+                username: widget.session.user.username,
+                token: widget.session.token,
                 threshold: widget.session.user.cityThreshold,
                 memberCount: widget.session.user.cityMemberCount,
                 isLight: isLight,
@@ -2940,6 +3001,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 child: CityMapView(
                                   token: widget.session.token,
                                   homeCity: widget.session.user.city,
+                                  username: widget.session.user.username,
                                   onOpenUserProfile: _pushProfileRoute,
                                   onCitySelected: _openCityFeed,
                                 ),
@@ -3370,6 +3432,15 @@ class _TopBar extends StatelessWidget {
               ),
             ],
             if (activeCity == null) ...[
+              // Εκδηλώσεις. The page and its unseen-events dot were both
+              // already wired up here — there was simply nothing to tap, so
+              // the only way in was a notification about one.
+              _iconWithDot(
+                isLight: isLight,
+                showDot: hasOfficialEvents,
+                onTap: onEventsTap,
+                icon: Icons.event_outlined,
+              ),
               _iconWithDot(
                 isLight: isLight,
                 showDot: notifications > 0,
@@ -3577,7 +3648,7 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
                 Icon(Icons.check_rounded, size: 13, color: const Color(0xff34C759)),
               if (widget.feedScope != 'greece') const SizedBox(width: 13),
               const SizedBox(width: 7),
-              Text('Ελλάδα',
+              Text(AppLocalizations.of(context).greeceWord,
                   style: TextStyle(
                     color: isLight ? Colors.black : Colors.white,
                     fontSize: 13,
@@ -3636,7 +3707,7 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
         height: 52,
         alignment: Alignment.center,
         child: Text(
-          widget.city,
+          cityDisplayName(widget.city),
           style: TextStyle(color: activeClr, fontSize: 17, fontWeight: FontWeight.w800),
         ),
       );
@@ -3644,7 +3715,9 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
 
     // Home — two tabs: [city/Ελλάδα ▼] | [Ακολουθείτε]
     // Dropdown only opens when already on tab 0; tapping from tab 1 just switches tabs.
-    final tab0Label = widget.feedScope == 'greece' ? 'Ελλάδα' : widget.city;
+    final tab0Label = widget.feedScope == 'greece'
+        ? AppLocalizations.of(context).greeceWord
+        : cityDisplayName(widget.city);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -3963,10 +4036,11 @@ class _ViralViewState extends State<_ViralView> {
           : const Color(0xffcd7f32);
 
   String _periodLabel(_ViralPeriod p) {
+    final l10n = AppLocalizations.of(context);
     switch (p) {
-      case _ViralPeriod.daily:   return 'Ημερήσιο';
-      case _ViralPeriod.weekly:  return 'Εβδομαδιαίο';
-      case _ViralPeriod.monthly: return 'Μηνιαίο';
+      case _ViralPeriod.daily:   return l10n.viralDaily;
+      case _ViralPeriod.weekly:  return l10n.viralWeekly;
+      case _ViralPeriod.monthly: return l10n.viralMonthly;
     }
   }
 
@@ -4122,9 +4196,9 @@ class _ViralViewState extends State<_ViralView> {
                               color: isLight ? Colors.white : const Color(0xff141414),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               itemBuilder: (_) => [
-                                _periodMenuItem('Ημερήσιο', _ViralPeriod.daily, isLight),
-                                _periodMenuItem('Εβδομαδιαίο', _ViralPeriod.weekly, isLight),
-                                _periodMenuItem('Μηνιαίο', _ViralPeriod.monthly, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralDaily, _ViralPeriod.daily, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralWeekly, _ViralPeriod.weekly, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralMonthly, _ViralPeriod.monthly, isLight),
                               ],
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -5215,6 +5289,7 @@ class _NotificationsSheet extends StatefulWidget {
     required this.onUnfollow,
     required this.onTapItem,
     required this.onOpenUserProfile,
+    required this.onSeen,
   });
   final Future<List<NotificationItem>> Function() fetchNotifications;
   final Set<String> followingAuthors;
@@ -5224,6 +5299,9 @@ class _NotificationsSheet extends StatefulWidget {
   final Future<void> Function(String username) onUnfollow;
   final Future<void> Function(NotificationItem, String? eventType) onTapItem;
   final ValueChanged<String> onOpenUserProfile;
+
+  /// Everything here has now been seen. Fired once, after the list is in hand.
+  final Future<void> Function() onSeen;
 
   @override
   State<_NotificationsSheet> createState() => _NotificationsSheetState();
@@ -5243,6 +5321,9 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
       _loadEventData(items);
       return items;
     });
+    // Whatever the fetch did — even if it fell back to the cached list — the
+    // tab has been opened, and that is what marks it read.
+    _future.whenComplete(() => unawaited(widget.onSeen()));
   }
 
   Future<void> _loadEventData(List<NotificationItem> items) async {
@@ -6100,27 +6181,28 @@ class _CommentSheetState extends State<_CommentSheet> {
       context: context,
       builder: (ctx) {
         final isLight = Theme.of(ctx).brightness == Brightness.light;
+        final l10n = AppLocalizations.of(ctx);
         return AlertDialog(
           backgroundColor: isLight ? Colors.white : const Color(0xff1c1c1e),
           title: Text(
-            'Αντικατάσταση;',
+            l10n.replaceAttachmentTitle,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: isLight ? Colors.black : Colors.white,
             ),
           ),
           content: Text(
-            'Η νέα επιλογή θα αντικαταστήσει αυτό που έχεις ήδη επισυνάψει.',
+            l10n.replaceAttachmentBody,
             style: TextStyle(color: isLight ? const Color(0xff555555) : const Color(0xffaaaaaa)),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Ακύρωση'),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Αντικατάσταση', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l10n.replaceAttachmentConfirm, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -6519,10 +6601,10 @@ class _CommentSheetState extends State<_CommentSheet> {
                 ],
                 if (imgBytes != null) ...[
                   const SizedBox(height: 8),
-                  _CommentPhoto(bytes: imgBytes),
+                  CommentPhoto(bytes: imgBytes),
                 ] else if (isNetworkImg) ...[
                   const SizedBox(height: 8),
-                  _CommentPhoto(url: resolvedImgUrl),
+                  CommentPhoto(url: resolvedImgUrl),
                 ],
                 const SizedBox(height: 6),
                 Row(
@@ -7069,109 +7151,6 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Comment photo
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A photo attached to a comment, sized the way TikTok sizes them.
-///
-/// The thumbnail keeps its aspect ratio inside a fixed box rather than filling
-/// the comment's width, so a portrait shot — which used to render at full
-/// width and whatever height that implied — can't swallow the thread. Tapping
-/// opens the full image.
-class _CommentPhoto extends StatelessWidget {
-  const _CommentPhoto({this.bytes, this.url});
-
-  final Uint8List? bytes;
-  final String? url;
-
-  // Both caps apply, and RenderImage fits the picture inside them without
-  // distorting it: a landscape photo ends up 168 wide, a portrait one 210 tall.
-  static const double _maxWidth = 168;
-  static const double _maxHeight = 210;
-
-  @override
-  Widget build(BuildContext context) {
-    // Decoding a full-resolution photo just to draw it at thumbnail size is
-    // what makes a comment thread with a few pictures expensive.
-    final cacheWidth =
-        (_maxWidth * MediaQuery.devicePixelRatioOf(context)).round();
-    final Widget? thumb = bytes != null
-        ? Image.memory(bytes!, cacheWidth: cacheWidth, gaplessPlayback: true)
-        : (url != null && url!.isNotEmpty
-            ? Image.network(url!, cacheWidth: cacheWidth, gaplessPlayback: true)
-            : null);
-    if (thumb == null) return const SizedBox.shrink();
-
-    return GestureDetector(
-      onTap: () => _openFullscreen(context),
-      // Align both anchors the thumbnail left and — the part that matters —
-      // hands the ConstrainedBox loose constraints. A parent that sizes its
-      // children to a tight width (a ListView, a stretched Column) would
-      // otherwise override maxWidth entirely and the cap would do nothing.
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: _maxWidth,
-            maxHeight: _maxHeight,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: thumb,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _openFullscreen(BuildContext context) {
-    final full = bytes != null
-        ? Image.memory(bytes!, fit: BoxFit.contain)
-        : Image.network(url!, fit: BoxFit.contain);
-    Navigator.of(context).push(PageRouteBuilder<void>(
-      opaque: false,
-      pageBuilder: (ctx, animation, secondaryAnimation) {
-        return Scaffold(
-          backgroundColor: Colors.black,
-          body: Stack(
-            children: [
-              Center(
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4,
-                  child: SizedBox(
-                    width: MediaQuery.of(ctx).size.width,
-                    height: MediaQuery.of(ctx).size.height,
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(ctx).pop(),
-                      child: full,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: MediaQuery.of(ctx).padding.top + 12,
-                right: 16,
-                child: GestureDetector(
-                  onTap: () => Navigator.of(ctx).pop(),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.black54,
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(8),
-                    child: const Icon(Icons.close, color: Colors.white, size: 22),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    ));
-  }
-}
 
 // ── Shared painted chevron (font-independent ▾) ───────────────────────────────
 
@@ -7200,82 +7179,266 @@ class _ChevronPainter extends CustomPainter {
 // ── Locked city feed placeholder ──────────────────────────────────────────────
 
 /// Shown in the city-feed tab when the user's home city is still locked.
-class _LockedFeedPlaceholder extends StatelessWidget {
+class _LockedFeedPlaceholder extends StatefulWidget {
   const _LockedFeedPlaceholder({
     required this.city,
+    required this.username,
+    required this.token,
     required this.threshold,
     required this.memberCount,
     required this.isLight,
   });
 
   final String city;
+  final String username;
+  final String token;
   final int threshold;
   final int memberCount;
   final bool isLight;
 
   @override
-  Widget build(BuildContext context) {
-    final progress = threshold > 0
-        ? (memberCount / threshold).clamp(0.0, 1.0)
-        : 0.0;
-    final label = isLight ? const Color(0xff666666) : const Color(0xff999999);
-    final trackColor = isLight ? const Color(0xffe0e0e0) : const Color(0xff3a3a3a);
+  State<_LockedFeedPlaceholder> createState() => _LockedFeedPlaceholderState();
+}
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🔒', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 16),
-            Text(
-              'Το feed ${cityGenitive(city)} δεν είναι ακόμα ανοιχτό',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: isLight ? const Color(0xff1c1c1e) : const Color(0xffebebf5),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Χρειαζόμαστε $threshold μέλη από ${cityAccusative(city)} για να ανοίξει. '
-              'Στο μεταξύ μπορείς να δεις το feed ολόκληρης της Ελλάδας ή να καλέσεις φίλους από την πόλη σου!',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: label),
-            ),
-            const SizedBox(height: 20),
-            // X / Y counter
-            Text(
-              '$memberCount / $threshold μέλη',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: isLight ? const Color(0xff1c1c1e) : const Color(0xffebebf5),
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Progress bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                backgroundColor: trackColor,
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xff34c759)),
-              ),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: () {
-                // TODO: open share / invite sheet
-              },
-              icon: const Icon(Icons.person_add_outlined, size: 18),
-              label: const Text('Πρόσκλεσε φίλους'),
-            ),
-          ],
+/// The city feed before the city exists.
+///
+/// Drawn as the feed itself, blurred, rather than as an empty state: the point
+/// to get across is that there is something here and it is not open yet, which
+/// a centred paragraph on a blank screen does not say. The shapes behind the
+/// glass are deliberately shapes — no real posts are fetched, because there
+/// are none to fetch and inventing them would be a lie about the city.
+class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
+  bool _copied = false;
+  Timer? _copiedTimer;
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyLink() async {
+    final link = inviteLink(city: widget.city, username: widget.username);
+    await Clipboard.setData(ClipboardData(text: link));
+    unawaited(reportInviteSent(token: widget.token, city: widget.city));
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _copied = true);
+    _copiedTimer?.cancel();
+    _copiedTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = widget.isLight;
+    final remaining = widget.threshold - widget.memberCount;
+    final progress = widget.threshold > 0
+        ? (widget.memberCount / widget.threshold).clamp(0.0, 1.0)
+        : 0.0;
+
+    const blue = Color(0xff2F80ED);
+    final ink = isLight ? const Color(0xff1c1c1e) : Colors.white;
+    final muted = isLight ? const Color(0xff6b7280) : const Color(0xff9ca3af);
+    final surface = isLight ? const Color(0xfff3f4f6) : const Color(0xff141414);
+    final hairline = isLight ? const Color(0xffe5e7eb) : const Color(0xff222222);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The locked feed, out of focus.
+        ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: ListView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            itemCount: 4,
+            itemBuilder: (_, _) => _GhostPost(surface: surface),
+          ),
         ),
+        // Enough veil that the shapes read as texture rather than as content
+        // somebody might try to make out.
+        Positioned.fill(
+          child: ColoredBox(
+            color: (isLight ? Colors.white : Colors.black).withValues(alpha: 0.55),
+          ),
+        ),
+        Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 340),
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+              decoration: BoxDecoration(
+                color: isLight ? Colors.white : const Color(0xff0d0e12),
+                border: Border.all(color: hairline),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Colors.black38, blurRadius: 30, offset: Offset(0, 14)),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🔒', style: TextStyle(fontSize: 40)),
+                  const SizedBox(height: 14),
+                  Text(
+                    isEnglishLocale
+                        ? 'The ${cityDisplayName(widget.city)} feed is locked'
+                        : 'Το feed ${cityGenitive(widget.city)} είναι κλειδωμένο',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      height: 1.25,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    isEnglishLocale
+                        ? (widget.threshold > 0 && remaining > 0
+                            ? '$remaining more people from ${cityDisplayName(widget.city)} to go.'
+                            : 'Opens as soon as enough people from ${cityDisplayName(widget.city)} join.')
+                        : (widget.threshold > 0 && remaining > 0
+                            ? 'Μένουν $remaining άτομα από ${cityAccusative(widget.city)} '
+                                'για να ανοίξει.'
+                            : 'Ανοίγει μόλις μαζευτεί αρκετός κόσμος από '
+                                '${cityAccusative(widget.city)}.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14.5, height: 1.45, color: muted),
+                  ),
+                  if (widget.threshold > 0) ...[
+                    const SizedBox(height: 16),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: hairline,
+                        valueColor: const AlwaysStoppedAnimation<Color>(blue),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      AppLocalizations.of(context).lockedFeedMemberCount(widget.memberCount, widget.threshold),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: muted,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _copyLink,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _copied ? surface : blue,
+                        foregroundColor: _copied ? ink : Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        _copied
+                            ? AppLocalizations.of(context).copiedCheckmark
+                            : AppLocalizations.of(context).copyInviteLinkWithLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => showInviteSheet(
+                      context,
+                      city: widget.city,
+                      username: widget.username,
+                      token: widget.token,
+                      memberCount: widget.memberCount,
+                      threshold: widget.threshold,
+                    ),
+                    style: TextButton.styleFrom(foregroundColor: muted),
+                    child: Text(
+                      AppLocalizations.of(context).lockedFeedSeeHow,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    AppLocalizations.of(context).lockedFeedUntilThenGreece,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, height: 1.4, color: muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A post-shaped smudge. Never carries content — it exists to be blurred.
+class _GhostPost extends StatelessWidget {
+  const _GhostPost({required this.surface});
+
+  final Color surface;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double width, double height) => Container(
+          width: width,
+          height: height,
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(6),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [bar(120, 11), bar(70, 9)],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          bar(double.infinity, 12),
+          bar(240, 12),
+          const SizedBox(height: 6),
+          Container(
+            height: 150,
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -7283,4 +7446,525 @@ class _LockedFeedPlaceholder extends StatelessWidget {
 
 // ── Greece feed announcement popup ────────────────────────────────────────────
 
+class _GreecePopup extends StatefulWidget {
+  const _GreecePopup({required this.city, required this.onTryNow});
 
+  /// The user's own city, so the mock header below reads like their own feed
+  /// rather than a generic screenshot.
+  final String city;
+  final VoidCallback onTryNow;
+
+  @override
+  State<_GreecePopup> createState() => _GreecePopupState();
+}
+
+class _GreecePopupState extends State<_GreecePopup>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _scale;
+  late final Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+    _scale = Tween<double>(begin: 0.88, end: 1.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
+    );
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _close() async {
+    await _ctrl.reverse();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: FadeTransition(
+        opacity: _fade,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: _PopupCard(
+              city: widget.city,
+              onTryNow: () async {
+                await _ctrl.reverse();
+                if (!mounted) return;
+                Navigator.of(context).pop();
+                widget.onTryNow();
+              },
+              onClose: _close,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PopupCard extends StatelessWidget {
+  const _PopupCard({
+    required this.city,
+    required this.onTryNow,
+    required this.onClose,
+  });
+  final String city;
+  final VoidCallback onTryNow;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xff1a1a1a) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final subColor = isDark ? const Color(0xff999999) : const Color(0xff666666);
+    // A calm, faintly blue-tinted backdrop: the mock below is the thing worth
+    // looking at, so the surface behind it stays quiet and lets it float.
+    final backdrop = isDark
+        ? const [Color(0xff262c3a), Color(0xff161a24)]
+        : const [Color(0xffeef2fa), Color(0xffdfe7f5)];
+    final closeBg = isDark ? const Color(0x22ffffff) : const Color(0x14000000);
+    final closeFg = isDark ? Colors.white70 : const Color(0xff5a5e66);
+
+    return ColoredBox(
+      color: bg,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ── Header visual ──────────────────────────────────────────────
+          // Not an illustration: a miniature of the feed itself with the scope
+          // menu open, so the popup shows the exact tap it is asking for.
+          // Drawn rather than shipped as a screenshot so it follows the theme,
+          // carries the user's own city, and stays sharp on every screen.
+          SizedBox(
+            height: 202,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: backdrop,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                  child: _FeedDropdownPreview(city: city),
+                ),
+                // Close button top-right
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: GestureDetector(
+                    onTap: onClose,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: closeBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'X',
+                          style: TextStyle(
+                            color: closeFg,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Text ───────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context).greeceFeedPromoTitle,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  AppLocalizations.of(context).greeceFeedPromoBody,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: subColor,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Buttons ────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: onTryNow,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xff0060CC),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      AppLocalizations.of(context).greeceFeedPromoTryNow,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: onClose,
+                  child: Center(
+                    child: Text(
+                      AppLocalizations.of(context).greeceFeedPromoLater,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: subColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A miniature of the feed with the scope menu open: the city tab with its ▾,
+/// the menu under it showing the city ticked and Ελλάδα beneath, and the feed
+/// itself greyed out behind — a screenshot of the app, drawn.
+///
+/// Every colour and weight here is copied from _FeedHeader's own menu so the
+/// mock and the real thing cannot drift apart visually.
+class _FeedDropdownPreview extends StatelessWidget {
+  const _FeedDropdownPreview({required this.city});
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final screenBg = isLight ? Colors.white : const Color(0xff0b0b0d);
+    final barBg = isLight ? const Color(0xfff3f4f6) : Colors.black;
+    final activeClr = isLight ? Colors.black : Colors.white;
+    final inactiveClr = isLight ? const Color(0xff888888) : Colors.white38;
+    final hairline = isLight ? const Color(0x11000000) : const Color(0x1affffff);
+
+    return Center(
+      child: Container(
+        width: 240,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isLight ? 0.16 : 0.45),
+              blurRadius: 22,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: ColoredBox(
+            color: screenBg,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The header bar itself: [city ▾] | [Ακολουθείτε]
+                Container(
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: barBg,
+                    border: Border(bottom: BorderSide(color: hairline)),
+                  ),
+                  child: Stack(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(width: 11), // balances the ▾
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        city,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color: activeClr,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  CustomPaint(
+                                    size: const Size(8, 5),
+                                    painter: _ChevronPainter(activeClr),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                AppLocalizations.of(context).followingTab,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: inactiveClr,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      // Selected-tab indicator, under the city tab
+                      Positioned(
+                        left: 35,
+                        bottom: 0,
+                        child: Container(
+                          width: 50,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: activeClr,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // The feed underneath, greyed out, with the open menu over it
+                SizedBox(
+                  height: 118,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _GhostFeed(isLight: isLight)),
+                      Positioned(
+                        left: 14,
+                        top: 8,
+                        child: _menu(context, isLight, activeClr),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _menu(BuildContext context, bool isLight, Color textColor) {
+    return Container(
+      width: 150,
+      decoration: BoxDecoration(
+        color: isLight ? Colors.white : const Color(0xff1c1c1e),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isLight ? const Color(0x0f000000) : const Color(0x1fffffff),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isLight ? 0.18 : 0.55),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _previewMenuRow(cityDisplayName(city), selected: true, textColor: textColor),
+          _previewMenuRow(AppLocalizations.of(context).greeceWord, selected: false, textColor: textColor),
+        ],
+      ),
+    );
+  }
+
+  /// One row of the mock menu. The tick is painted rather than taken from the
+  /// icon font: Shorebird cannot patch font assets, so a codepoint that is not
+  /// already in the shipped release would render as an empty box.
+  Widget _previewMenuRow(String label,
+      {required bool selected, required Color textColor}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 13,
+            child: selected
+                ? Center(
+                    child: CustomPaint(
+                      size: const Size(11, 9),
+                      painter: _TickPainter(const Color(0xff34C759)),
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The blurred-out feed behind the open menu — the same skeleton shapes the
+/// locked-city placeholder uses, at mock scale.
+class _GhostFeed extends StatelessWidget {
+  const _GhostFeed({required this.isLight});
+  final bool isLight;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = isLight ? const Color(0xffe9ebef) : const Color(0xff1d1e22);
+    final block = isLight ? const Color(0xffeff1f4) : const Color(0xff16171a);
+
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          margin: const EdgeInsets.only(bottom: 6),
+          decoration: BoxDecoration(
+            color: shape,
+            borderRadius: BorderRadius.circular(h / 2),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(color: shape, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [bar(74, 7), bar(44, 6)],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          bar(double.infinity, 7),
+          bar(150, 7),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: block,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// The menu's check mark, drawn so it needs no icon font.
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+    final path = Path()
+      ..moveTo(size.width * 0.06, size.height * 0.52)
+      ..lineTo(size.width * 0.36, size.height * 0.88)
+      ..lineTo(size.width * 0.96, size.height * 0.12);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) => old.color != color;
+}

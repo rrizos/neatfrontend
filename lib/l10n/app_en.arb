@@ -926,5 +926,211 @@
   "cityChangeHint": "Tap to change. You can change your city once a month.",
   "@cityChangeHint": {
     "description": "Shown under the city field when a change is allowed"
-  }
+  },
+  "eventsTitle": "Events",
+  "eventsFeatured": "Featured",
+  "eventsUpcomingCount": "{count, plural, =0{Nothing coming up yet} =1{1 upcoming event} other{{count} upcoming events}}",
+  "@eventsUpcomingCount": {
+    "description": "Under the events page title",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventsWhenAnytime": "Any day",
+  "eventsWhenToday": "Today",
+  "eventsWhenTomorrow": "Tomorrow",
+  "eventsWhenWeekend": "This weekend",
+  "eventsWhenWeek": "This week",
+  "eventsWhenMonth": "This month",
+  "eventsGoing": "{count, plural, =0{Be the first to go} =1{1 going} other{{count} going}}",
+  "@eventsGoing": {
+    "description": "How many people are going to an event",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventsYoureGoing": "You're going",
+  "eventsTickets": "Tickets",
+  "eventsRecent": "Earlier this week",
+  "eventsEmptyTitle": "Nothing on yet",
+  "eventsEmptyBody": "Be the first to put something on in your city.",
+  "eventsOfficialBadge": "Official",
+  "eventsCommunityBadge": "Community",
+  "eventsOrganizedBy": "Organised by {name}",
+  "@eventsOrganizedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventsCommentsCount": "Comments ({count})",
+  "@eventsCommentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileCityPostsLabel": "City posts",
+  "profileGreecePostsLabel": "Greece posts",
+  "profileNoGreecePosts": "No posts from Greece yet",
+  "profileCityLikesLabel": "City likes",
+  "profileGreeceLikesLabel": "Greece likes",
+  "profileCitySavedLabel": "City saved",
+  "profileGreeceSavedLabel": "Greece saved",
+  "greeceWord": "Greece",
+  "composerHintGreece": "Posting to Greece",
+  "composerPlaceholder": "Share a neat...",
+  "viralDaily": "Daily",
+  "viralWeekly": "Weekly",
+  "viralMonthly": "Monthly",
+  "replaceAttachmentTitle": "Replace?",
+  "replaceAttachmentBody": "The new selection will replace what you already attached.",
+  "replaceAttachmentConfirm": "Replace",
+  "copiedCheckmark": "✓  Copied",
+  "copyInviteLinkWithLabel": "Copy invite link",
+  "copyInviteLinkPlain": "Copy link",
+  "lockedFeedSeeHow": "See how it works",
+  "lockedFeedUntilThenGreece": "Until then you'll see the Greece feed.",
+  "greeceFeedPromoTitle": "Greece Feed",
+  "greeceFeedPromoBody": "Posts from users across Greece, in one feed.",
+  "greeceFeedPromoTryNow": "Try it",
+  "greeceFeedPromoLater": "Later",
+  "followingTab": "Following",
+  "invitePasteHint": "Paste it into WhatsApp, Instagram, or wherever you hang out.",
+  "inviteUntilThenGreeceOpen": "No need to wait: the Greece feed is already open for you.",
+  "peopleWord": "people",
+  "inviteFriendsButton": "Invite friends",
+  "citySignupTip": "Choose your city carefully! You can change city after 1 month.",
+  "lockedFeedMemberCount": "{count} of {threshold} people",
+  "@lockedFeedMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "lockExplainerBody": "The city unlocks once we reach {threshold} members. In the meantime you can browse the whole Greece feed or invite friends from your city!",
+  "@lockExplainerBody": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToStartChat": "Tap to start a conversation",
+  "sentAPostYou": "You sent a post",
+  "sentAPostThem": "Sent a post",
+  "sentAPhotoYou": "You sent a photo",
+  "sentAPhotoThem": "Sent a photo",
+  "sentAGifYou": "You sent a GIF",
+  "sentAGifThem": "Sent a GIF",
+  "sentVoiceYou": "You sent a voice message",
+  "sentVoiceThem": "Sent a voice message",
+  "repliedYou": "You replied",
+  "repliedThem": "Replied",
+  "youPrefix": "You: {msg}",
+  "@youPrefix": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "readLabel": "Read",
+  "sentLabel": "Sent",
+  "typingLabel": "Typing...",
+  "timeNowShort": "now",
+  "timeMinutesShortSuffix": "{n}m",
+  "@timeMinutesShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursShortSuffix": "{n}h",
+  "@timeHoursShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysShortSuffix": "{n}d",
+  "@timeDaysShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeNowLabel": "Active now",
+  "activeMinutesAgo": "Active {n}m ago",
+  "@activeMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeHoursAgo": "Active {n}h ago",
+  "@activeHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeDaysAgo": "Active {n}d ago",
+  "@activeDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "newMessagesCount": "{count} new messages · {time}",
+  "@newMessagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noConnectionError": "No internet connection. Check your connection and try again.",
+  "connectionTimeoutError": "Connection timed out. Try again.",
+  "somethingWentWrongRetry": "Something went wrong. Try again.",
+  "requestFailedGeneric": "The request failed",
+  "requestFailedWithCode": "The request failed ({code})",
+  "@requestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "notifChannelActivityName": "Activity",
+  "notifChannelActivityDesc": "Likes, followers, comments and other activity",
+  "notifChannelMessagesName": "Messages",
+  "notifChannelMessagesDesc": "New direct messages",
+  "savedLabel": "Saved",
+  "saveLabel": "Save",
+  "saveFailedLabel": "Save failed",
+  "conversationBlockedBanner": "User blocked",
+  "messageInputHint": "Message...",
+  "voiceDownloadFailed": "Voice message didn't download",
+  "voicePlaybackFailed": "Voice message won't play",
+  "voiceStartFailed": "Voice message didn't start"
 }

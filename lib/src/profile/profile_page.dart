@@ -24,6 +24,7 @@ import '../core/realtime_service.dart';
 import '../admin/admin_panel_page.dart';
 import '../core/report_post_sheet.dart';
 import '../core/share_sheet.dart';
+import '../core/sheet_style.dart';
 import '../messages/messages_page.dart';
 import '../settings/settings_page.dart';
 
@@ -1349,7 +1350,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Δημοσιεύσεις πόλης', style: TextStyle(fontSize: 13, fontWeight: _postScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileCityPostsLabel, style: TextStyle(fontSize: 13, fontWeight: _postScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
             PopupMenuItem(
@@ -1361,7 +1362,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Δημοσιεύσεις Ελλάδας', style: TextStyle(fontSize: 13, fontWeight: _postScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileGreecePostsLabel, style: TextStyle(fontSize: 13, fontWeight: _postScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
           ],
@@ -1380,7 +1381,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
           mainAxisSize: MainAxisSize.min,
           children: [
               Text(
-                _postScope == 'greece' ? 'Ελλάδα' : 'Πόλη',
+                _postScope == 'greece' ? AppLocalizations.of(context).greeceWord : AppLocalizations.of(context).city,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
               ),
               const SizedBox(width: 4),
@@ -1398,7 +1399,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
       } else {
         final posts = _greecePosts ?? [];
         greeceContent = posts.isEmpty
-            ? Expanded(child: Center(child: Text('Δεν υπάρχουν δημοσιεύσεις στην Ελλάδα', style: TextStyle(color: dimColor))))
+            ? Expanded(child: Center(child: Text(AppLocalizations.of(context).profileNoGreecePosts, style: TextStyle(color: dimColor))))
             : Expanded(
                 child: ListView.builder(
                   key: const PageStorageKey('greece'),
@@ -1490,7 +1491,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Likes πόλης', style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileCityLikesLabel, style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
             PopupMenuItem(
@@ -1502,7 +1503,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Likes Ελλάδας', style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileGreeceLikesLabel, style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
           ],
@@ -1520,7 +1521,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
           mainAxisSize: MainAxisSize.min,
           children: [
               Text(
-                isGreece ? 'Ελλάδα' : 'Πόλη',
+                isGreece ? AppLocalizations.of(context).greeceWord : AppLocalizations.of(context).city,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
               ),
               const SizedBox(width: 4),
@@ -1589,7 +1590,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Αποθηκευμένα πόλης', style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileCitySavedLabel, style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
             PopupMenuItem(
@@ -1601,7 +1602,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 else
                   const SizedBox(width: 13),
                 const SizedBox(width: 7),
-                Text('Αποθηκευμένα Ελλάδας', style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
+                Text(AppLocalizations.of(context).profileGreeceSavedLabel, style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
               ]),
             ),
           ],
@@ -1619,7 +1620,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
           mainAxisSize: MainAxisSize.min,
           children: [
               Text(
-                isGreece ? 'Ελλάδα' : 'Πόλη',
+                isGreece ? AppLocalizations.of(context).greeceWord : AppLocalizations.of(context).city,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
               ),
               const SizedBox(width: 4),
@@ -2022,10 +2023,20 @@ class _EditorField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      // TextField defaults minLines to maxLines when it's left unset, which
+      // is what kept bio permanently reserved at its full 3-line height even
+      // empty — this lets it start as slim as the single-line fields above
+      // it and only grow as the typed bio actually wraps.
+      minLines: 1,
       maxLines: maxLines,
       maxLength: maxLength,
       readOnly: readOnly,
       onTap: onTap,
+      // Centers the placeholder (and, for the single-line fields, the typed
+      // value) within the field's now-shorter height — without this a tall
+      // multi-line box like bio left its empty-state label pinned to the
+      // top, floating in otherwise-empty space.
+      textAlignVertical: TextAlignVertical.center,
       style: TextStyle(
         color: Theme.of(context).brightness == Brightness.light
             ? Colors.black
@@ -2038,6 +2049,9 @@ class _EditorField extends StatelessWidget {
         labelText: label,
         helperText: helper,
         helperMaxLines: 2,
+        // Tighter than the default filled-field padding, which read as
+        // noticeably taller than it needed to be for a one-line value.
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         helperStyle: TextStyle(
           color: Theme.of(context).brightness == Brightness.light
               ? const Color(0xff6b7280)
@@ -2319,6 +2333,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       MaterialPageRoute(
         builder: (_) => CityPickPage(
           token: widget.token,
+          username: widget.profile.username,
           homeCity: widget.profile.city, // hides current city pin on bio map
         ),
       ),
@@ -2470,7 +2485,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             _EditorField(
               controller: _bioController,
               label: AppLocalizations.of(context).fieldBio,
-              maxLines: 4,
+              maxLines: 3,
               maxLength: 150,
             ),
             const SizedBox(height: 12),
@@ -2859,9 +2874,7 @@ class _UserListPageState extends State<_UserListPage>
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: isLight ? Colors.white : const Color(0xff141414),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      shape: sheetShape(radius: 16, isLight: isLight),
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

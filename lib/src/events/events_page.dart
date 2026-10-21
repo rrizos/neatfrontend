@@ -20,12 +20,17 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../core/api.dart';
+import '../core/comment_photo.dart';
 import '../core/link_preview.dart';
 import '../core/media_cache.dart';
 import '../core/mentions.dart';
 import '../core/models.dart';
 import '../core/post_card.dart' show decodeAvatarUrl;
 import '../core/report_post_sheet.dart';
+import '../core/sheet_style.dart';
+
+part 'event_widgets.dart';
+part 'demo_events.dart';
 
 const _kMapToken =
     'eyJraWQiOiIySDdDRjVUOVRSIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ'
@@ -244,15 +249,10 @@ class _EventsPageState extends State<EventsPage> {
   List<EventItem> _events = [];
   final ImagePicker _picker = ImagePicker();
   String _selectedCategory = 'All';
+  _When _when = _When.anytime;
+  bool _openedInitialEvent = false;
 
   final ScrollController _outerScroll = ScrollController();
-  final Map<String, ScrollController> _hScrolls = {};
-  final Map<String, GlobalKey> _sectionKeys = {};
-
-  ScrollController _hScrollFor(String s) =>
-      _hScrolls.putIfAbsent(s, () => ScrollController());
-  GlobalKey _keyFor(String s) =>
-      _sectionKeys.putIfAbsent(s, () => GlobalKey());
 
   String get _cacheKey => 'neat_events_cache_${widget.city}';
 
@@ -270,7 +270,6 @@ class _EventsPageState extends State<EventsPage> {
   @override
   void dispose() {
     _outerScroll.dispose();
-    for (final c in _hScrolls.values) { c.dispose(); }
     super.dispose();
   }
 
@@ -286,7 +285,7 @@ class _EventsPageState extends State<EventsPage> {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_cacheKey);
       if (raw == null || !mounted) return;
-      final events = await compute(_parseEvents, (raw, widget.city));
+      final events = _withDemo(await compute(_parseEvents, (raw, widget.city)));
       if (!mounted || events.isEmpty) return;
       setState(() { _events = events; _loading = false; });
     } catch (_) {}
@@ -308,84 +307,44 @@ class _EventsPageState extends State<EventsPage> {
         headers: authGetHeaders(widget.token),
       );
       if (res.statusCode != 200) {
-        if (mounted) setState(() => _loading = false);
+        if (mounted) setState(() { _loading = false; if (_events.isEmpty) _events = _withDemo([]); });
         return;
       }
       unawaited(_saveEventsCache(res.body));
-      final events = await compute(_parseEvents, (res.body, widget.city));
+      final events = _withDemo(await compute(_parseEvents, (res.body, widget.city)));
       if (!mounted) return;
       setState(() { _events = events; _loading = false; _isOffline = false; });
-      if (widget.initialEventId != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _scrollToEvent(widget.initialEventId!),
-        );
-      }
+      _openInitialEvent();
     } catch (_) {
-      if (mounted) setState(() { _loading = false; _isOffline = true; });
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _isOffline = true;
+          if (_events.isEmpty) _events = _withDemo([]);
+        });
+      }
     }
   }
 
-  Future<void> _scrollToEvent(int eventId) async {
-    if (!mounted) return;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final now = DateTime.now();
-    final today    = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
-    final in7Days  = today.add(const Duration(days: 7));
-    final cutoff   = today.subtract(const Duration(days: 7));
+  /// In a demo build (NEAT_DEMO_EVENTS), the invented events in
+  /// demo_events.dart are shown alongside whatever the server has.
+  List<EventItem> _withDemo(List<EventItem> events) {
+    if (!kDemoEvents) return events;
+    return [..._demoEventsFor(widget.city), ...events.where((e) => e.id > 0)];
+  }
 
-    final tabOrder = _tab == 0 ? [0, 1] : [1, 0];
-
-    for (final tabIdx in tabOrder) {
-      final visible = tabIdx == 0 ? _filteredOfficial : _community;
-
-      final sectionLists = <String, List<EventItem>>{
-        'Live Today':       visible.where((e) { final d = _dateOnly(e); return d != null && d == today; }).toList(),
-        'Upcoming Events':  visible.where((e) { final d = _dateOnly(e); return d != null && !d.isBefore(tomorrow) && !d.isAfter(in7Days); }).toList(),
-        'Other Events':     visible.where((e) { final d = _dateOnly(e); return d != null && d.isAfter(in7Days); }).toList(),
-        'Already Attended': visible.where((e) { final d = _dateOnly(e); return d != null && d.isBefore(today) && !d.isBefore(cutoff) && e.isAttending; }).toList(),
-        'Completed Events': visible.where((e) { final d = _dateOnly(e); return d != null && d.isBefore(today) && !d.isBefore(cutoff) && !e.isAttending; }).toList(),
-      };
-
-      String? sectionName;
-      int eventIndex = 0;
-      for (final entry in sectionLists.entries) {
-        final idx = entry.value.indexWhere((e) => e.id == eventId);
-        if (idx != -1) { sectionName = entry.key; eventIndex = idx; break; }
-      }
-      if (sectionName == null) continue;
-
-      // Switch to the correct tab if needed, then wait for rebuild
-      if (_tab != tabIdx) {
-        setState(() => _tab = tabIdx);
-        await Future.delayed(const Duration(milliseconds: 150));
-        if (!mounted) return;
-      }
-
-      // Scroll vertically to the section header
-      final sKey = _sectionKeys[sectionName];
-      if (sKey?.currentContext != null) {
-        await Scrollable.ensureVisible(
-          sKey!.currentContext!,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut,
-        );
-      }
-      if (!mounted) return;
-      await Future.delayed(const Duration(milliseconds: 250));
-
-      // Scroll horizontally to the event card
-      final hCtrl = _hScrolls[sectionName];
-      if (hCtrl != null && hCtrl.hasClients) {
-        final cardWidth = screenWidth - 80.0 + 14.0;
-        await hCtrl.animateTo(
-          (eventIndex * cardWidth).clamp(0.0, hCtrl.position.maxScrollExtent),
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeInOut,
-        );
-      }
-      return;
-    }
+  /// Arriving from a notification about one event opens that event, rather
+  /// than leaving the reader to find it in the list.
+  void _openInitialEvent() {
+    if (_openedInitialEvent || widget.initialEventId == null) return;
+    final match = _events.where((e) => e.id == widget.initialEventId);
+    if (match.isEmpty) return;
+    _openedInitialEvent = true;
+    final event = match.first;
+    setState(() => _tab = event.eventType == 'community' ? 1 : 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showEventDetail(event);
+    });
   }
 
   Future<void> _createEvent() async {
@@ -394,9 +353,7 @@ class _EventsPageState extends State<EventsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
@@ -429,42 +386,87 @@ class _EventsPageState extends State<EventsPage> {
     }
   }
 
-  Future<void> _attend(EventItem event) async {
-    final cur = event.isAttending;
+  /// Toggles attendance for the event with id [eventId] and returns the
+  /// resulting (isAttending, attendees) so a caller holding a stale copy of
+  /// the event (the detail sheet, opened once and never rebuilt while the
+  /// user taps around inside it) can sync its own display to what actually
+  /// happened rather than guessing.
+  ///
+  /// Always reads and writes `_events` — never the id's original caller-side
+  /// [EventItem] — because that is the only copy that gets updated on every
+  /// toggle. Deriving "attending or not" from the caller's own object was
+  /// the bug: the sheet is built once with the event as it was when opened,
+  /// so a second tap in the same sheet session always computed the flip
+  /// against that first, frozen snapshot — alternately double-counting and
+  /// skipping the real change, which is exactly how the count went negative.
+  Future<(bool isAttending, int attendees)> _attend(int eventId) async {
+    final current = _events.firstWhere((e) => e.id == eventId);
+    final cur = current.isAttending;
     final next = !cur;
+    final optimisticCount = next ? current.attendees + 1 : current.attendees - 1;
     setState(() {
       _events = _events.map((e) {
-        if (e.id != event.id) return e;
+        if (e.id != eventId) return e;
         return EventItem(
           id: e.id, city: e.city, eventType: e.eventType,
           category: e.category, title: e.title, description: e.description,
           location: e.location, imageUrl: e.imageUrl, creator: e.creator,
           organizer: e.organizer, hasTickets: e.hasTickets,
           ticketsUrl: e.ticketsUrl,
-          attendees: next ? e.attendees + 1 : e.attendees - 1,
+          attendees: optimisticCount,
           isAttending: next,
           date: e.date,
         );
       }).toList();
     });
-    final res = await http.post(eventAttendEndpoint(event.id), headers: authGetHeaders(widget.token));
+    // Demo events exist only on this phone; attending them stays here too.
+    if (eventId < 0) return (next, optimisticCount);
+    final res = await http.post(eventAttendEndpoint(eventId), headers: authGetHeaders(widget.token));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       setState(() {
         _events = _events.map((e) {
-          if (e.id != event.id) return e;
+          if (e.id != eventId) return e;
           return EventItem(
             id: e.id, city: e.city, eventType: e.eventType,
             category: e.category, title: e.title, description: e.description,
             location: e.location, imageUrl: e.imageUrl, creator: e.creator,
             organizer: e.organizer, hasTickets: e.hasTickets,
             ticketsUrl: e.ticketsUrl,
-            attendees: cur ? e.attendees + 1 : e.attendees - 1,
+            attendees: current.attendees,
             isAttending: cur,
             date: e.date,
           );
         }).toList();
       });
+      return (cur, current.attendees);
     }
+    // The server's own count — attendance_rows.count(), never negative or
+    // guessable — replaces the optimistic one here so any earlier drift
+    // (from before this fix) self-heals the next time someone toggles.
+    try {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final serverEvent = body['event'] as Map<String, dynamic>?;
+      final serverAttendees = serverEvent?['attendees'] as int?;
+      if (serverAttendees != null && serverAttendees != optimisticCount) {
+        setState(() {
+          _events = _events.map((e) {
+            if (e.id != eventId) return e;
+            return EventItem(
+              id: e.id, city: e.city, eventType: e.eventType,
+              category: e.category, title: e.title, description: e.description,
+              location: e.location, imageUrl: e.imageUrl, creator: e.creator,
+              organizer: e.organizer, hasTickets: e.hasTickets,
+              ticketsUrl: e.ticketsUrl,
+              attendees: serverAttendees,
+              isAttending: next,
+              date: e.date,
+            );
+          }).toList();
+        });
+        return (next, serverAttendees);
+      }
+    } catch (_) {}
+    return (next, optimisticCount);
   }
 
   Future<void> _deleteEvent(EventItem event) async {
@@ -487,9 +489,7 @@ class _EventsPageState extends State<EventsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
@@ -544,15 +544,13 @@ class _EventsPageState extends State<EventsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       builder: (_) => _EventDetailSheet(
         event: event,
         token: widget.token,
         currentUsername: widget.currentUser.username,
         currentUserAvatar: widget.currentUser.avatarUrl,
-        onAttend: () => _attend(event),
+        onAttend: () => _attend(event.id),
         onDelete: () {
           Navigator.of(context).pop();
           _deleteEvent(event);
@@ -576,234 +574,244 @@ class _EventsPageState extends State<EventsPage> {
       _events.where((e) => e.eventType == 'official').toList();
   List<EventItem> get _community =>
       _events.where((e) => e.eventType == 'community').toList();
-  List<EventItem> get _filteredOfficial => _selectedCategory == 'All'
-      ? _official
-      : _official.where((e) => e.category == _selectedCategory).toList();
 
-  DateTime? _dateOnly(EventItem e) {
-    if (e.date.isEmpty) return null;
-    final d = DateTime.tryParse(e.date);
-    if (d == null) return null;
-    return DateTime(d.year, d.month, d.day);
+  /// The current tab's events that pass the category filter, with their
+  /// start times, oldest first. Undated events cannot go on a day, so they
+  /// are left out here as they always were.
+  List<(EventItem, DateTime)> _dated() {
+    final source = _tab == 0 ? _official : _community;
+    final rows = <(EventItem, DateTime)>[
+      for (final e in source)
+        if (_tab != 0 || _selectedCategory == 'All' || e.category == _selectedCategory)
+          if (_eventStart(e) case final start?) (e, start),
+    ];
+    rows.sort((a, b) => a.$2.compareTo(b.$2));
+    return rows;
   }
 
-  Widget _buildSection(bool isLight, String title, List<EventItem> events) {
-    final hasImages = events.any((e) => e.imageUrl.isNotEmpty);
-    return Column(
-      key: _keyFor(title),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 20, 14, 10),
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isLight ? Colors.black : Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: hasImages ? 430.0 : 280.0,
-          child: ListView.builder(
-            controller: _hScrollFor(title),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(14, 0, 0, 0),
-            itemCount: events.length,
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: SizedBox(
-                  width: MediaQuery.sizeOf(context).width - 80,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: _EventCard(
-                      event: event,
-                      currentUsername: widget.currentUser.username,
-                      onAttend: () => _attend(event),
-                      onDelete: () => _deleteEvent(event),
-                      onReport: () => _reportEvent(event),
-                      onEdit: () => _editEvent(event),
-                      onTap: () => _showEventDetail(event),
-                      attendEnabled: widget.attendEnabled,
-                      isAdmin: widget.currentUser.isAdmin,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+  /// Up to six upcoming events worth leading with: the ones with pictures,
+  /// busiest first and soonest among equals, at most two of any one kind so
+  /// the carousel is not six football matches.
+  List<EventItem> _featured(List<(EventItem, DateTime)> upcoming, DateTime today) {
+    final horizon = today.add(const Duration(days: 45));
+    final pool = [
+      for (final r in upcoming)
+        if (r.$1.imageUrl.isNotEmpty && r.$2.isBefore(horizon)) r,
+    ]..sort((a, b) {
+        final busier = b.$1.attendees.compareTo(a.$1.attendees);
+        return busier != 0 ? busier : a.$2.compareTo(b.$2);
+      });
+    final perKind = <String, int>{};
+    final picked = <EventItem>[];
+    for (final r in pool) {
+      final kind = r.$1.category;
+      if ((perKind[kind] ?? 0) >= 2) continue;
+      perKind[kind] = (perKind[kind] ?? 0) + 1;
+      picked.add(r.$1);
+      if (picked.length == 6) break;
+    }
+    return picked;
   }
 
   @override
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
-    final visible = _tab == 0 ? _filteredOfficial : _community;
+    final l10n = AppLocalizations.of(context);
+    final bg = isLight ? Colors.white : const Color(0xff0a0a0a);
+    final muted = isLight ? const Color(0xff6b7280) : const Color(0xff9c9c9c);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekAgo = today.subtract(const Duration(days: 7));
+
+    final dated = _dated();
+    final upcoming = [for (final r in dated) if (!_dayOf(r.$2).isBefore(today)) r];
+    final shown = [for (final r in upcoming) if (_inWindow(_when, _dayOf(r.$2), today)) r];
+    final recent = [
+      for (final r in dated.reversed)
+        if (_dayOf(r.$2).isBefore(today) && !_dayOf(r.$2).isBefore(weekAgo)) r,
+    ];
+    final filtering = _when != _When.anytime || (_tab == 0 && _selectedCategory != 'All');
+    final featured = filtering ? const <EventItem>[] : _featured(upcoming, today);
+
+    final days = <DateTime, List<EventItem>>{};
+    for (final r in shown) {
+      days.putIfAbsent(_dayOf(r.$2), () => []).add(r.$1);
+    }
+    final upcomingInCity = _events.where((e) {
+      final start = _eventStart(e);
+      return start != null && !_dayOf(start).isBefore(today);
+    }).length;
+
+    // Only the kinds this city actually has coming up, in the usual order.
+    final kinds = {
+      for (final e in _official)
+        if (_eventStart(e) case final start? when !_dayOf(start).isBefore(today)) e.category,
+    };
+    final categories = [
+      for (final c in _kEventCategories)
+        if (c == 'All' || kinds.contains(c)) c,
+    ];
+
+    Widget sectionTitle(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: isLight ? Colors.black : Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+        );
+
+    final slivers = <Widget>[
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: Row(
+            children: [
+              Icon(Icons.location_on_rounded, size: 16, color: muted),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  '${widget.city} · ${l10n.eventsUpcomingCount(upcomingInCity)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: muted, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: _SegmentedTabs(
+          labels: [l10n.eventsOfficial, l10n.eventsCommunity],
+          selected: _tab,
+          onSelect: (i) => setState(() {
+            _tab = i;
+            _selectedCategory = 'All';
+          }),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: _ChipRow(children: [
+            for (final w in _When.values)
+              _FilterChip(
+                label: _whenLabel(context, w),
+                selected: _when == w,
+                onTap: () => setState(() => _when = w),
+              ),
+          ]),
+        ),
+      ),
+      if (_tab == 0 && categories.length > 2)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _ChipRow(children: [
+              for (final c in categories)
+                _FilterChip(
+                  label: c == 'All'
+                      ? l10n.catAll
+                      : _badgeLabel(_styleForCategory(c), _categoryLabel(c, l10n)),
+                  selected: _selectedCategory == c,
+                  accent: c == 'All' ? null : _styleForCategory(c).color,
+                  onTap: () => setState(() => _selectedCategory = c),
+                ),
+            ]),
+          ),
+        ),
+      if (featured.length >= 2) ...[
+        SliverToBoxAdapter(child: sectionTitle('🔥 ${l10n.eventsFeatured}')),
+        SliverToBoxAdapter(
+          child: _FeaturedCarousel(events: featured, onOpen: _showEventDetail),
+        ),
+      ],
+      if (shown.isEmpty)
+        SliverToBoxAdapter(
+          child: _EventsEmpty(
+            title: filtering ? l10n.noEventsMatchFilters : l10n.eventsEmptyTitle,
+            body: filtering ? '' : l10n.eventsEmptyBody,
+            onCreate: !filtering && widget.attendEnabled ? _createEvent : null,
+          ),
+        )
+      else
+        SliverList.list(children: [
+          const SizedBox(height: 4),
+          for (final entry in days.entries) ...[
+            _DayHeading(
+              text: _dayHeading(context, entry.key, today),
+              isToday: entry.key == today,
+              count: entry.value.length,
+            ),
+            for (final e in entry.value)
+              _EventRow(key: ValueKey(e.id), event: e, onTap: () => _showEventDetail(e)),
+          ],
+        ]),
+      if (recent.isNotEmpty && _when == _When.anytime)
+        SliverList.list(children: [
+          sectionTitle(l10n.eventsRecent),
+          for (final r in recent)
+            _EventRow(key: ValueKey(r.$1.id), event: r.$1, dimmed: true,
+                onTap: () => _showEventDetail(r.$1)),
+        ]),
+      const SliverToBoxAdapter(child: SizedBox(height: 32)),
+    ];
 
     return Scaffold(
-      backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-        title: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: isLight ? Colors.white : const Color(0xff0a0a0a),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: isLight ? const Color(0xffd9dee6) : const Color(0xff262626)),
-              ),
-              child: Icon(Icons.event_outlined, color: isLight ? Colors.black : Colors.white, size: 18),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Events',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: isLight ? Colors.black : Colors.white,
-              ),
-            ),
-          ],
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        titleSpacing: 16,
+        title: Text(
+          l10n.eventsTitle,
+          style: TextStyle(
+            color: isLight ? Colors.black : Colors.white,
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
         ),
         actions: [
           if (widget.attendEnabled)
-            IconButton(
-              onPressed: _createEvent,
-              icon: const Icon(Icons.add_rounded),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: GestureDetector(
+                onTap: _createEvent,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isLight ? Colors.black : Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.add_rounded, size: 22,
+                      color: isLight ? Colors.white : Colors.black),
+                ),
+              ),
             ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-            child: Row(
-              children: [
-                _TabPill(
-                  label: AppLocalizations.of(context).eventsOfficial,
-                  selected: _tab == 0,
-                  onTap: () => setState(() {
-                    _tab = 0;
-                    _selectedCategory = 'All';
-                  }),
-                ),
-                const SizedBox(width: 8),
-                _TabPill(
-                  label: AppLocalizations.of(context).eventsCommunity,
-                  selected: _tab == 1,
-                  onTap: () => setState(() {
-                    _tab = 1;
-                    _selectedCategory = 'All';
-                  }),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: isLight ? const Color(0xffd9dee6) : const Color(0x1fffffff)),
           if (_isOffline) _EventsOfflineBanner(isLight: isLight),
-          if (!_loading && _tab == 0) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 0, 0),
-              child: SizedBox(
-                height: 38,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.zero,
-                  itemCount: _kEventCategories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final cat = _kEventCategories[index];
-                    final sel = cat == _selectedCategory;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedCategory = cat),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: sel
-                              ? (isLight ? Colors.black : Colors.white)
-                              : (isLight ? Colors.white : const Color(0xff141414)),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: sel
-                                ? Colors.transparent
-                                : (isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
-                          ),
-                        ),
-                        child: Text(
-                          _categoryLabel(cat, AppLocalizations.of(context)),
-                          style: TextStyle(
-                            color: sel
-                                ? (isLight ? Colors.white : Colors.black)
-                                : (isLight ? Colors.black : Colors.white),
-                            fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : () {
-                    final now = DateTime.now();
-                    final today    = DateTime(now.year, now.month, now.day);
-                    final tomorrow = today.add(const Duration(days: 1));
-                    final in7Days  = today.add(const Duration(days: 7));
-                    final cutoff   = today.subtract(const Duration(days: 7));
-
-                    final liveToday = visible.where((e) {
-                      final d = _dateOnly(e); return d != null && d == today;
-                    }).toList();
-                    final upcoming = visible.where((e) {
-                      final d = _dateOnly(e);
-                      return d != null && !d.isBefore(tomorrow) && !d.isAfter(in7Days);
-                    }).toList();
-                    final other = visible.where((e) {
-                      final d = _dateOnly(e); return d != null && d.isAfter(in7Days);
-                    }).toList();
-                    final attended = visible.where((e) {
-                      final d = _dateOnly(e);
-                      return d != null && d.isBefore(today) && !d.isBefore(cutoff) && e.isAttending;
-                    }).toList();
-                    final completed = visible.where((e) {
-                      final d = _dateOnly(e);
-                      return d != null && d.isBefore(today) && !d.isBefore(cutoff) && !e.isAttending;
-                    }).toList();
-
-                    if (liveToday.isEmpty && upcoming.isEmpty && other.isEmpty &&
-                        attended.isEmpty && completed.isEmpty) {
-                      return Center(
-                        child: Text(
-                          AppLocalizations.of(context).noEventsYet,
-                          style: TextStyle(color: isLight ? const Color(0xff616161) : const Color(0xff9c9c9c)),
-                        ),
-                      );
-                    }
-                    return ListView(
+                ? const _EventsSkeleton()
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: CustomScrollView(
                       controller: _outerScroll,
-                      padding: const EdgeInsets.only(bottom: 24),
-                      children: [
-                        if (liveToday.isNotEmpty)  _buildSection(isLight, AppLocalizations.of(context).sectionLiveToday, liveToday),
-                        if (upcoming.isNotEmpty)   _buildSection(isLight, AppLocalizations.of(context).sectionUpcoming, upcoming),
-                        if (other.isNotEmpty)      _buildSection(isLight, AppLocalizations.of(context).sectionOther, other),
-                        if (attended.isNotEmpty)   _buildSection(isLight, AppLocalizations.of(context).sectionAttended, attended),
-                        if (completed.isNotEmpty)  _buildSection(isLight, AppLocalizations.of(context).sectionCompleted, completed),
-                      ],
-                    );
-                  }(),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: slivers,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -852,16 +860,22 @@ Future<void> _openUrl(String raw) async {
   }
 }
 
-String _formatEventDate(String date) {
+// Reuses event_widgets.dart's own month/weekday tables and _isEnglish(context)
+// (same library via `part of`) rather than a second, Greek-only copy — this
+// function used to ignore the app's language entirely and always rendered
+// Greek month/weekday names, even with English selected.
+String _formatEventDate(BuildContext context, String date) {
   final d = DateTime.tryParse(date);
   if (d == null) return date;
-  const months = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
-  const weekdays = ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ'];
-  final datePart = '${weekdays[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+  final en = _isEnglish(context);
+  final months = en ? _kEnMonthsLong : _kElMonthsBadge;
+  final weekdays = en ? _kEnWeekdaysShort : _kElWeekdaysShort;
+  final monthLabel = en ? months[d.month - 1].substring(0, 3) : months[d.month - 1];
+  final datePart = '${weekdays[d.weekday - 1]}, ${d.day} $monthLabel ${d.year}';
   if (d.hour != 0 || d.minute != 0) {
     final h = d.hour.toString().padLeft(2, '0');
     final m = d.minute.toString().padLeft(2, '0');
-    return '$datePart στις $h:$m';
+    return en ? '$datePart at $h:$m' : '$datePart στις $h:$m';
   }
   return datePart;
 }
@@ -965,381 +979,6 @@ class EventItem {
       attendees: p(json['attendees'] ?? json['attendee_count']),
       isAttending: b(['isAttending', 'is_attending']),
       date: s(['date', 'eventDate', 'event_date', 'scheduledAt', 'scheduled_at']) ?? '',
-    );
-  }
-}
-
-class _EventCard extends StatelessWidget {
-  const _EventCard({
-    required this.event,
-    required this.currentUsername,
-    required this.onAttend,
-    required this.onDelete,
-    required this.onReport,
-    required this.onEdit,
-    required this.onTap,
-    this.attendEnabled = true,
-    this.isAdmin = false,
-  });
-
-  final EventItem event;
-  final String currentUsername;
-  final VoidCallback onAttend;
-  final VoidCallback onDelete;
-  final VoidCallback onReport;
-  final VoidCallback onEdit;
-  final VoidCallback onTap;
-  final bool attendEnabled;
-  final bool isAdmin;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    final official = event.eventType == 'official';
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-      decoration: BoxDecoration(
-        color: isLight ? Colors.white : const Color(0xff151516),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: isLight ? const Color(0xffd9dee6) : const Color(0xff262626)),
-        boxShadow: [
-          BoxShadow(
-            color: isLight ? const Color(0x14000000) : Colors.black54,
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (event.imageUrl.isNotEmpty)
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-              child: Stack(
-                children: [
-                  SizedBox(
-                    height: 170,
-                    width: double.infinity,
-                    child: _EventMedia(url: event.imageUrl),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.58),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 14,
-                    right: 14,
-                    bottom: 14,
-                    child: Text(
-                      event.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        shadows: [Shadow(blurRadius: 4, color: Colors.black45)],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (official) ...[
-                  if (event.imageUrl.isEmpty) ...[
-                    Text(
-                      event.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isLight ? Colors.black : Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ],
-                  Text(
-                    event.location.isEmpty ? event.city : _locationDisplay(event.location),
-                    style: const TextStyle(
-                      color: Color(0xffb3b3b3),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${event.organizer.isEmpty ? event.city : event.organizer} • Official',
-                    style: const TextStyle(
-                      color: Color(0xff8f8f8f),
-                      fontSize: 12,
-                    ),
-                  ),
-                  if (event.date.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _formatEventDate(event.date),
-                      style: const TextStyle(
-                        color: Color(0xff8f8f8f),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Text(
-                    event.description.isEmpty ? event.title : event.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isLight ? Colors.black : Colors.white,
-                      height: 1.4,
-                      fontSize: 15,
-                    ),
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: const Color(0xff2a2a2a),
-                        child: Text(
-                          initialFor(
-                            event.organizer.isNotEmpty
-                                ? event.organizer
-                                : event.title,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              event.organizer.isEmpty
-                                  ? AppLocalizations.of(context).eventsCommunity
-                                  : event.organizer,
-                              style: TextStyle(
-                                color: isLight ? Colors.black : Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              event.location.isNotEmpty
-                                  ? '${_locationDisplay(event.location)} • Community'
-                                  : '${event.city} • Community',
-                              style: const TextStyle(
-                                color: Color(0xff8f8f8f),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (event.date.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _formatEventDate(event.date),
-                      style: const TextStyle(
-                        color: Color(0xff8f8f8f),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                  if (event.imageUrl.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      event.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isLight ? Colors.black : Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                  if (event.description.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      event.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isLight ? Colors.black : Colors.white,
-                        height: 1.35,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      '${event.attendees} people attending',
-                      style: TextStyle(color: isLight ? const Color(0xff616161) : const Color(0xffb3b3b3)),
-                    ),
-                    const Spacer(),
-                    PopupMenuButton<String>(
-                      icon: const Icon(
-                        Icons.more_horiz_rounded,
-                        color: Colors.white,
-                      ),
-                      constraints: const BoxConstraints(),
-                      onSelected: (value) async {
-                        if (value == 'edit') onEdit();
-                        if (value == 'delete') onDelete();
-                        if (value == 'report') onReport();
-                      },
-                      itemBuilder: (ctx) {
-                        final isLt = Theme.of(ctx).brightness == Brightness.light;
-                        return [
-                          if (event.creator == currentUsername || isAdmin) ...[
-                            PopupMenuItem(
-                              value: 'edit',
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                              child: Text(
-                                'Edit event',
-                                style: TextStyle(color: isLt ? Colors.black : Colors.white),
-                              ),
-                            ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
-                              child: Text(
-                                'Delete event',
-                                style: TextStyle(color: Color(0xfff66c6c)),
-                              ),
-                            ),
-                          ],
-                          PopupMenuItem(
-                            value: 'report',
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                            child: Text(AppLocalizations.of(context).reportEvent),
-                          ),
-                        ];
-                      },
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    if (official && event.hasTickets)
-                      Expanded(
-                        child: TextButton(
-                          onPressed: event.ticketsUrl.isEmpty
-                              ? null
-                              : () => _openUrl(event.ticketsUrl),
-                          style: TextButton.styleFrom(
-                          backgroundColor: isLight ? const Color(0xffeef1f5) : const Color(0xff141414),
-                          foregroundColor: isLight ? Colors.black : Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              side: BorderSide(color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
-                            ),
-                          ),
-                          child: Text(AppLocalizations.of(context).buyTickets),
-                        ),
-                      ),
-                    if (official && event.hasTickets) const SizedBox(width: 10),
-                    Expanded(
-                      child: event.isAttending
-                          ? OutlinedButton(
-                              onPressed: attendEnabled ? onAttend : null,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: isLight ? Colors.black : Colors.white,
-                                side: BorderSide(
-                                  color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a),
-                                ),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Text(AppLocalizations.of(context).dontAttend),
-                            )
-                          : FilledButton(
-                              onPressed: attendEnabled ? onAttend : null,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: isLight ? Colors.black : Colors.white,
-                                foregroundColor: isLight ? Colors.white : Colors.black,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Text(AppLocalizations.of(context).attend),
-                            ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-  }
-}
-
-class _TabPill extends StatelessWidget {
-
-  const _TabPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: isLight ? Colors.black : Colors.white,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 10),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: 2,
-              width: selected ? 44 : 0,
-              color: isLight ? Colors.black : Colors.white,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -1794,7 +1433,7 @@ class _CreateEventSheetState extends State<_CreateEventSheet> {
                     Text(
                       _date == null
                           ? AppLocalizations.of(context).chooseDate
-                          : _formatEventDate(_date!.toIso8601String().substring(0, 10)),
+                          : _formatEventDate(context, _date!.toIso8601String().substring(0, 10)),
                       style: TextStyle(
                         color: _date == null
                             ? (isLight ? const Color(0xff616161) : const Color(0xff8f8f8f))
@@ -2202,7 +1841,7 @@ class _EditEventSheetState extends State<_EditEventSheet> {
                     Text(
                       _date == null
                           ? AppLocalizations.of(context).chooseDate
-                          : _formatEventDate(_date!.toIso8601String().substring(0, 10)),
+                          : _formatEventDate(context, _date!.toIso8601String().substring(0, 10)),
                       style: TextStyle(
                         color: _date == null
                             ? (isLight ? const Color(0xff616161) : const Color(0xff8f8f8f))
@@ -2453,7 +2092,11 @@ class _EventDetailSheet extends StatefulWidget {
   final String token;
   final String currentUsername;
   final String currentUserAvatar;
-  final VoidCallback onAttend;
+  // Returns the real (isAttending, attendees) once the toggle has gone
+  // through — see _EventsPageState._attend — so this sheet, which is built
+  // once from a snapshot and never rebuilt by the parent while open, shows
+  // the actual result of each tap instead of computing its own guess.
+  final Future<(bool isAttending, int attendees)> Function() onAttend;
   final VoidCallback onDelete;
   final VoidCallback onReport;
   final VoidCallback onEdit;
@@ -2468,12 +2111,17 @@ class _EventDetailSheet extends StatefulWidget {
 class _EventDetailSheetState extends State<_EventDetailSheet> {
   late bool _isAttending = widget.event.isAttending;
   late int _attendees = widget.event.attendees;
+  bool _togglingAttend = false;
 
   List<FeedComment> _comments = [];
   bool _loadingComments = true;
   final _liked = <int, bool>{};
   final _likes = <int, int>{};
   FeedComment? _replyingTo;
+  // When replying to a reply, this holds the top-level comment's id so the
+  // correct parentId reaches the backend (replies are one level deep) —
+  // same as the feed's comment sheet.
+  int? _effectiveParentId;
   String _imageUrl = '';
   String _gifUrl = '';
   bool _sending = false;
@@ -2499,6 +2147,20 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     _commentCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  /// Applies the server-confirmed result of a toggle rather than guessing
+  /// locally — see the Future type on widget.onAttend for why.
+  Future<void> _toggleAttend() async {
+    if (_togglingAttend) return;
+    setState(() => _togglingAttend = true);
+    final (isAttending, attendees) = await widget.onAttend();
+    if (!mounted) return;
+    setState(() {
+      _isAttending = isAttending;
+      _attendees = attendees;
+      _togglingAttend = false;
+    });
   }
 
   void _onScroll() {
@@ -2541,22 +2203,6 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     }
   }
 
-  List<FeedComment> _buildTree(List<FeedComment> flat) {
-    if (flat.any((c) => c.replies.isNotEmpty)) {
-      return flat.where((c) => c.parentId == null).toList();
-    }
-    final map = {for (final c in flat) c.id: c};
-    final roots = <FeedComment>[];
-    for (final c in flat) {
-      if (c.parentId != null && map.containsKey(c.parentId)) {
-        map[c.parentId!]!.replies.add(c);
-      } else {
-        roots.add(c);
-      }
-    }
-    return roots;
-  }
-
   Future<void> _loadComments() async {
     try {
       final res = await http.get(
@@ -2571,8 +2217,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
             : ((body['comments'] ?? body['results']) as List? ?? [])
                 .whereType<Map<String, dynamic>>()
                 .toList();
-        final flat = rawList.map(FeedComment.fromJson).toList();
-        final comments = _buildTree(flat);
+        // Same as the feed's comment sheet: the backend already returns only
+        // top-level comments, each with its own replies nested inside, so
+        // there is no flat-list-to-tree step to do here.
+        final comments = rawList.map(FeedComment.fromJson).toList();
         setState(() { _comments = comments; _loadingComments = false; });
         _seedMaps(comments);
       } else {
@@ -2637,15 +2285,17 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
         headers: authJsonHeaders(widget.token),
         body: jsonEncode({
           'text': text,
-          if (_imageUrl.isNotEmpty) 'imageUrl': _imageUrl,
           if (_gifUrl.isNotEmpty) 'imageUrl': _gifUrl,
-          if (_replyingTo != null) 'parentId': _replyingTo!.id,
+          if (_imageUrl.isNotEmpty) 'imageUrl': _imageUrl,
+          if (_replyingTo != null)
+            'parentId': '${_effectiveParentId ?? _replyingTo!.id}',
+          if (_effectiveParentId != null) 'replyToUsername': _replyingTo!.author,
         }),
       );
       if (!mounted) return;
       if (res.statusCode == 200 || res.statusCode == 201) {
         _commentCtrl.clear();
-        setState(() { _replyingTo = null; _imageUrl = ''; _gifUrl = ''; });
+        setState(() { _replyingTo = null; _effectiveParentId = null; _imageUrl = ''; _gifUrl = ''; });
         await _loadComments();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_scrollCtrl.hasClients) {
@@ -2761,9 +2411,17 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     );
   }
 
-  Widget _tile(FeedComment c, bool isReply, bool isLight) {
+  Widget _tile(FeedComment c, bool isReply, bool isLight, {int? parentCommentId}) {
     final avatar = _avatarImage(c.avatarUrl);
-    final imgBytes = c.imageUrl.isNotEmpty ? decodeAvatarUrl(c.imageUrl) : null;
+    // Same as the feed's comment tile: a freshly-picked photo is still a
+    // data: URL at this point and decodes to bytes; anything the server has
+    // already stored (an uploaded photo under /media/..., or a GIF's own
+    // giphy.com URL) is a real network image instead. Unconditionally trying
+    // to base64-decode every imageUrl — the previous code here — silently
+    // produced null for both of those and the picture just never rendered.
+    final resolvedImgUrl = c.imageUrl.startsWith('/') ? '$apiBaseUrl${c.imageUrl}' : c.imageUrl;
+    final isNetworkImg = resolvedImgUrl.startsWith('http');
+    final imgBytes = (!isNetworkImg && resolvedImgUrl.isNotEmpty) ? decodeAvatarUrl(resolvedImgUrl) : null;
     final isLiked = _liked[c.id] ?? c.liked;
     final likeCount = _likes[c.id] ?? c.likes;
     DateTime? created;
@@ -2827,6 +2485,27 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                       recognizer: TapGestureRecognizer()
                         ..onTap = () => widget.onOpenUserProfile(c.author),
                     ),
+                    if (c.replyToUsername != null) ...[
+                      TextSpan(
+                        text: '  ▶  ',
+                        style: TextStyle(
+                          color: isLight ? const Color(0xffa0a0a8) : const Color(0xff888888),
+                          fontSize: isReply ? 10 : 11,
+                          height: 1.4,
+                        ),
+                      ),
+                      TextSpan(
+                        text: c.replyToUsername,
+                        style: TextStyle(
+                          color: isLight ? const Color(0xff555555) : const Color(0xffaaaaaa),
+                          fontWeight: FontWeight.w400,
+                          fontSize: isReply ? 13.5 : 15,
+                          height: 1.4,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () => widget.onOpenUserProfile(c.replyToUsername!),
+                      ),
+                    ],
                     if (c.author == widget.event.creator) ...[
                       TextSpan(
                         text: ' · ',
@@ -2880,10 +2559,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                 ],
                 if (imgBytes != null) ...[
                   const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(imgBytes, width: double.infinity, fit: BoxFit.cover),
-                  ),
+                  CommentPhoto(bytes: imgBytes),
+                ] else if (isNetworkImg) ...[
+                  const SizedBox(height: 8),
+                  CommentPhoto(url: resolvedImgUrl),
                 ],
                 const SizedBox(height: 6),
                 Row(children: [
@@ -2897,7 +2576,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                     ),
                   const SizedBox(width: 14),
                   GestureDetector(
-                    onTap: () => setState(() => _replyingTo = c),
+                    onTap: () => setState(() {
+                      _replyingTo = c;
+                      _effectiveParentId = isReply ? parentCommentId : null;
+                    }),
                     child: Text(
                       AppLocalizations.of(context).reply,
                       style: TextStyle(
@@ -2994,64 +2676,59 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // hero image
-                if (event.imageUrl.isNotEmpty)
-                  Stack(
+                // hero
+                SizedBox(
+                  height: 300,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      SizedBox(
-                        height: 240,
-                        width: double.infinity,
-                        child: _EventMedia(url: event.imageUrl),
-                      ),
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.65),
-                                Colors.transparent,
-                              ],
-                            ),
+                      _EventThumb(event: event, emojiSize: 84),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            stops: [0, 0.55, 1],
+                            colors: [Color(0xd9000000), Color(0x22000000), Color(0x00000000)],
                           ),
                         ),
                       ),
+                      if (_eventStart(event) case final start?)
+                        Positioned(
+                          top: 16,
+                          left: 16,
+                          child: _DateBadge(date: start, accent: _styleFor(event).color),
+                        ),
+                      Positioned(top: 16, right: 16, child: _CategoryTag(event: event)),
                       Positioned(
-                        left: 20, right: 20, bottom: 18,
+                        left: 20,
+                        right: 20,
+                        bottom: 18,
                         child: Text(
                           event.title,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 24,
+                            fontSize: 26,
                             fontWeight: FontWeight.w800,
-                            shadows: [Shadow(blurRadius: 4, color: Colors.black45)],
+                            height: 1.15,
+                            letterSpacing: -0.4,
                           ),
                         ),
                       ),
                     ],
                   ),
+                ),
 
                 // event details
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (event.imageUrl.isEmpty) ...[
-                        Text(
-                          event.title,
-                          style: TextStyle(
-                            color: isLight ? Colors.black : Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (event.date.isNotEmpty) ...[
-                        _DetailRow(icon: Icons.calendar_today_outlined, text: _formatEventDate(event.date)),
-                        const SizedBox(height: 8),
+                      if (_eventStart(event) case final start?) ...[
+                        _DetailRow(icon: Icons.calendar_today_outlined, text: _longWhen(context, start)),
+                        const SizedBox(height: 10),
                       ],
                       if (event.location.isNotEmpty || event.city.isNotEmpty) ...[
                         if (official && event.location.isNotEmpty)
@@ -3061,33 +2738,29 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                             icon: Icons.location_on_outlined,
                             text: event.location.isNotEmpty ? _locationDisplay(event.location) : event.city,
                           ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                       ],
                       _DetailRow(
                         icon: official ? Icons.verified_outlined : Icons.people_outline,
-                        text: '${event.organizer.isEmpty ? (official ? event.city : AppLocalizations.of(context).eventsCommunity) : event.organizer} • ${official ? AppLocalizations.of(context).eventsOfficial : AppLocalizations.of(context).eventsCommunity}',
+                        text: '${AppLocalizations.of(context).eventsOrganizedBy(event.organizer.isEmpty ? (official ? event.city : AppLocalizations.of(context).eventsCommunity) : event.organizer)} · ${official ? AppLocalizations.of(context).eventsOfficialBadge : AppLocalizations.of(context).eventsCommunityBadge}',
                       ),
-                      if (official && event.category.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        _DetailRow(icon: Icons.category_outlined, text: _categoryLabel(event.category, AppLocalizations.of(context))),
-                      ],
                       if (event.ticketsUrl.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         GestureDetector(
                           onTap: () => _openUrl(event.ticketsUrl),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.link_rounded, size: 14, color: Color(0xff0095f6)),
+                              const Icon(Icons.link_rounded, size: 16, color: Color(0xff0095f6)),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  event.ticketsUrl,
+                                  _siteName(event.ticketsUrl),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Color(0xff0095f6),
-                                    fontSize: 12,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: Color(0xff0095f6),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -3099,7 +2772,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                       Row(
                         children: [
                           Text(
-                            '$_attendees people attending',
+                            AppLocalizations.of(context).eventsGoing(_attendees),
                             style: TextStyle(color: mutedColor, fontSize: 13),
                           ),
                           const Spacer(),
@@ -3112,9 +2785,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                                 isScrollControlled: true,
                                 useSafeArea: true,
                                 backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                                ),
+                                shape: sheetShape(radius: 24, isLight: isLight),
                                 builder: (_) => _FriendsAttendingSheet(
                                   eventId: event.id,
                                   token: widget.token,
@@ -3170,7 +2841,17 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                                     side: BorderSide(color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
                                   ),
                                 ),
-                                child: Text(AppLocalizations.of(context).buyTickets),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.link_rounded, size: 18),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      AppLocalizations.of(context).eventsTickets,
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -3178,30 +2859,45 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                           Expanded(
                             child: _isAttending
                                 ? OutlinedButton(
-                                    onPressed: widget.attendEnabled ? () {
-                                      setState(() { _isAttending = false; _attendees--; });
-                                      widget.onAttend();
-                                    } : null,
+                                    onPressed: (widget.attendEnabled && !_togglingAttend) ? _toggleAttend : null,
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: isLight ? Colors.black : Colors.white,
-                                      side: BorderSide(color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
+                                      foregroundColor: const Color(0xff22c55e),
+                                      backgroundColor: const Color(0xff22c55e).withValues(alpha: 0.12),
+                                      side: const BorderSide(color: Color(0xff22c55e)),
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                     ),
-                                    child: Text(AppLocalizations.of(context).dontAttend),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.check_circle_rounded, size: 18),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          AppLocalizations.of(context).eventsYoureGoing,
+                                          style: const TextStyle(fontWeight: FontWeight.w800),
+                                        ),
+                                      ],
+                                    ),
                                   )
                                 : FilledButton(
-                                    onPressed: widget.attendEnabled ? () {
-                                      setState(() { _isAttending = true; _attendees++; });
-                                      widget.onAttend();
-                                    } : null,
+                                    onPressed: (widget.attendEnabled && !_togglingAttend) ? _toggleAttend : null,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: isLight ? Colors.black : Colors.white,
                                       foregroundColor: isLight ? Colors.white : Colors.black,
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                     ),
-                                    child: Text(AppLocalizations.of(context).attend),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.event_available_rounded, size: 18),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          AppLocalizations.of(context).attend,
+                                          style: const TextStyle(fontWeight: FontWeight.w800),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                           ),
                         ],
@@ -3259,7 +2955,9 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                   child: Text(
                     _loadingComments
                         ? AppLocalizations.of(context).commentsTitle
-                        : 'Comments${_comments.isEmpty ? '' : ' (${_comments.length})'}',
+                        : (_comments.isEmpty
+                            ? AppLocalizations.of(context).commentsTitle
+                            : AppLocalizations.of(context).eventsCommentsCount(_comments.length)),
                     style: TextStyle(
                       color: isLight ? Colors.black : Colors.white,
                       fontSize: 15,
@@ -3289,7 +2987,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                       for (final c in _comments) ...[
                         _tile(c, false, isLight),
                         for (final r in c.replies)
-                          _tile(r, true, isLight),
+                          _tile(r, true, isLight, parentCommentId: c.id),
                         const SizedBox(height: 4),
                       ],
                       const SizedBox(height: 12),
@@ -3311,60 +3009,84 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
             children: [
               Divider(height: 1, color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
               if (previewBytes != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SizedBox(
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.memory(previewBytes, height: 72, fit: BoxFit.cover),
-                        ),
-                        Positioned(
-                          top: 4, right: 4,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _imageUrl = ''),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.memory(
+                              previewBytes,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            top: -8,
+                            right: -8,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _imageUrl = ''),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  color: Colors.black,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close, size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               if (_gifUrl.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SizedBox(
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.network(_gifUrl, height: 72, fit: BoxFit.cover),
-                        ),
-                        Positioned(
-                          top: 4, right: 4,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _gifUrl = ''),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              _gifUrl,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            top: -8,
+                            right: -8,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _gifUrl = ''),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  color: Colors.black,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close, size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -3386,7 +3108,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                         ),
                       ),
                       GestureDetector(
-                        onTap: () => setState(() => _replyingTo = null),
+                        onTap: () => setState(() {
+                          _replyingTo = null;
+                          _effectiveParentId = null;
+                        }),
                         child: Icon(Icons.close, size: 16,
                             color: isLight ? const Color(0xff536471) : const Color(0xff71767b)),
                       ),

@@ -13,6 +13,9 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../core/api.dart';
+import '../core/city_names.dart';
+import '../core/invite_sheet.dart';
+import '../core/locale_state.dart';
 import '../core/locked_cities.dart';
 import '../core/media_cache.dart';
 import '../core/neat_loader.dart';
@@ -341,6 +344,7 @@ class CityMapView extends StatefulWidget {
     super.key,
     required this.token,
     required this.homeCity,
+    this.username = '',
     required this.onOpenUserProfile,
     required this.onCitySelected,
     this.isSignUp = false,
@@ -351,6 +355,10 @@ class CityMapView extends StatefulWidget {
 
   final String token;
   final String homeCity;
+
+  /// Who is doing the inviting, for the link on a locked city's invite sheet.
+  /// Empty at sign-up, where there is no account yet — the sheet copes.
+  final String username;
   final ValueChanged<String> onOpenUserProfile;
   final ValueChanged<String> onCitySelected;
   final bool isSignUp;
@@ -799,6 +807,8 @@ class _CityMapViewState extends State<CityMapView> {
                             city: city,
                             imageUrl: city.imageUrl,
                             lockInfo: _cityLocks[city.name],
+                            username: widget.username,
+                            token: widget.token,
                             onClose: _closeCard,
                             onJoin: _joinCity,
                           )
@@ -1559,6 +1569,8 @@ class _LockedCityCard extends StatelessWidget {
     required this.onJoin,
     this.imageUrl,
     this.lockInfo,
+    this.username = '',
+    this.token = '',
   });
 
   final GreeceCity city;
@@ -1566,6 +1578,8 @@ class _LockedCityCard extends StatelessWidget {
   final VoidCallback onJoin;
   final String? imageUrl;
   final CityLockInfo? lockInfo;
+  final String username;
+  final String token;
 
   @override
   Widget build(BuildContext context) {
@@ -1672,9 +1686,9 @@ class _LockedCityCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'άτομα',
-                          style: TextStyle(color: Color(0xff999999), fontSize: 14),
+                        Text(
+                          AppLocalizations.of(context).peopleWord,
+                          style: const TextStyle(color: Color(0xff999999), fontSize: 14),
                         ),
                       ],
                     ),
@@ -1691,8 +1705,7 @@ class _LockedCityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Η πόλη ξεκλειδώνει μόλις φτάσουμε τους $threshold χρήστες. '
-                      'Στο μεταξύ μπορείς να δεις το feed ολόκληρης της Ελλάδας ή να καλέσεις φίλους από την πόλη σου!',
+                      AppLocalizations.of(context).lockExplainerBody(threshold),
                       style: const TextStyle(
                         color: Color(0xff999999),
                         fontSize: 13,
@@ -1722,7 +1735,7 @@ class _LockedCityCard extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          'Συνδέσου ως $demonym',
+                          isEnglishLocale ? 'Join as a local' : 'Συνδέσου ως $demonym',
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -1731,11 +1744,21 @@ class _LockedCityCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // Secondary: invite (no-op for now)
+                    // Secondary: invite. Forced dark because this card is
+                    // dark on any theme, and a light sheet over it would be
+                    // the only light thing on the screen.
                     SizedBox(
                       height: 44,
                       child: OutlinedButton(
-                        onPressed: () {}, // TODO: invitation flow
+                        onPressed: () => showInviteSheet(
+                          context,
+                          city: city.name,
+                          username: username,
+                          token: token,
+                          memberCount: memberCount,
+                          threshold: threshold,
+                          forceDark: true,
+                        ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white70,
                           side: const BorderSide(color: Color(0xff3a3a3e)),
@@ -1743,9 +1766,9 @@ class _LockedCityCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(30),
                           ),
                         ),
-                        child: const Text(
-                          'Πρόσκλεσε φίλους',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        child: Text(
+                          AppLocalizations.of(context).inviteFriendsButton,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -1850,12 +1873,12 @@ class _CityCard extends StatelessWidget {
               ),
               // Description text — sign-up only
               if (isSignUp)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(22, 18, 22, 0),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                   child: Text(
-                    'Επιλέξτε προσεκτικά την πόλη σας! Μπορείτε να αλλάξετε πόλη μετά από 1 μήνα.',
+                    AppLocalizations.of(context).citySignupTip,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       height: 1.5,
@@ -1880,11 +1903,17 @@ class _CityCard extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        isEditProfile
-                            ? 'Μετακόμισε ${cityLocative(city.name)}'
-                            : isSignUp
-                                ? 'Συνδέσου ${city.name}'
-                                : 'Παρακολούθησε ${city.name}',
+                        isEnglishLocale
+                            ? (isEditProfile
+                                ? 'Move to ${cityDisplayName(city.name)}'
+                                : isSignUp
+                                    ? 'Join ${cityDisplayName(city.name)}'
+                                    : 'Follow ${cityDisplayName(city.name)}')
+                            : (isEditProfile
+                                ? 'Μετακόμισε ${cityLocative(city.name)}'
+                                : isSignUp
+                                    ? 'Συνδέσου ${city.name}'
+                                    : 'Παρακολούθησε ${city.name}'),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         style: const TextStyle(

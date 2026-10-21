@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import 'locale_state.dart';
+
 // The domain, not the bare IP it used to be.
 //
 // Talking to an IP meant a self-signed certificate and a pinned fingerprint
@@ -139,17 +141,26 @@ Uri adminUsersEndpoint([String query = '']) {
   if (query.trim().isEmpty) return uri;
   return uri.replace(queryParameters: {'q': query.trim()});
 }
+/// A username as it can be put in a URL path.
+///
+/// Usernames are only allowed letters, numbers, dots and underscores now (see
+/// auth/username_rules.dart), but accounts created before that rule existed
+/// hold spaces, Greek letters and emoji. Interpolated raw, those produce a URL
+/// the request never comes back from — which is why those profiles would not
+/// open. Percent-encoding is what the server decodes back.
+String _pathSegment(String username) => Uri.encodeComponent(username);
+
 Uri adminVerifyUserEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/admin/users/$username/verify/');
+    Uri.parse('$apiBaseUrl/api/auth/admin/users/${_pathSegment(username)}/verify/');
 Uri adminSetOfficialEligibilityEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/admin/users/$username/official-eligibility/');
+    Uri.parse('$apiBaseUrl/api/auth/admin/users/${_pathSegment(username)}/official-eligibility/');
 Uri adminDeleteUserEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/admin/users/$username/delete/');
+    Uri.parse('$apiBaseUrl/api/auth/admin/users/${_pathSegment(username)}/delete/');
 Uri commentLikeEndpoint(int id) => Uri.parse('$apiBaseUrl/api/posts/comments/$id/like/');
 Uri commentReportEndpoint(int id) => Uri.parse('$apiBaseUrl/api/posts/comments/$id/report/');
 Uri commentPinEndpoint(int id) => Uri.parse('$apiBaseUrl/api/posts/comments/$id/pin/');
 Uri userPostsEndpoint(String username, {String scope = 'city'}) {
-  final uri = Uri.parse('$apiBaseUrl/api/posts/user/$username/');
+  final uri = Uri.parse('$apiBaseUrl/api/posts/user/${_pathSegment(username)}/');
   if (scope == 'city') return uri; // default — no param needed
   return uri.replace(queryParameters: {'scope': scope});
 }
@@ -197,17 +208,36 @@ Uri get setPasswordEndpoint =>
 Uri get logoutEndpoint => Uri.parse('$apiBaseUrl/api/auth/logout/');
 Uri get meEndpoint => Uri.parse('$apiBaseUrl/api/auth/me/');
 Uri get deleteAccountEndpoint => Uri.parse('$apiBaseUrl/api/auth/me/');
+// ── Invites ─────────────────────────────────────────────────────────────────
+//
+// The counters behind /invites. `sent` is a copy of the link; `joined` is the
+// app telling the server that this account came from one, which the server
+// re-checks before believing (invites/views.py).
+Uri get inviteSentEndpoint => Uri.parse('$apiBaseUrl/api/invites/sent/');
+Uri get inviteJoinedEndpoint => Uri.parse('$apiBaseUrl/api/invites/joined/');
+Uri get inviteClaimEndpoint => Uri.parse('$apiBaseUrl/api/invites/claim/');
+
+// ── Ambassadors ─────────────────────────────────────────────────────────────
+//
+// Paid referrals, so the app is never the one asserting who brought whom: it
+// asks the server for a single-use token when an ambassador link opens it,
+// and hands that token back after signing up. The server decides.
+Uri get ambassadorClickEndpoint =>
+    Uri.parse('$apiBaseUrl/api/ambassadors/click/');
+Uri get ambassadorClaimEndpoint =>
+    Uri.parse('$apiBaseUrl/api/ambassadors/claim/');
+
 Uri profileEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/profiles/$username/');
+    Uri.parse('$apiBaseUrl/api/auth/profiles/${_pathSegment(username)}/');
 Uri followEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/profiles/$username/follow/');
+    Uri.parse('$apiBaseUrl/api/auth/profiles/${_pathSegment(username)}/follow/');
 Uri userBlockEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/profiles/$username/block/');
+    Uri.parse('$apiBaseUrl/api/auth/profiles/${_pathSegment(username)}/block/');
 Uri get blockedUsersEndpoint => Uri.parse('$apiBaseUrl/api/auth/blocked/');
 Uri followersEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/profiles/$username/followers/');
+    Uri.parse('$apiBaseUrl/api/auth/profiles/${_pathSegment(username)}/followers/');
 Uri followingEndpoint(String username) =>
-    Uri.parse('$apiBaseUrl/api/auth/profiles/$username/following/');
+    Uri.parse('$apiBaseUrl/api/auth/profiles/${_pathSegment(username)}/following/');
 Uri get suggestionsEndpoint => Uri.parse('$apiBaseUrl/api/auth/suggestions/');
 Uri searchUsersEndpoint([String query = '', bool connectionsOnly = false]) {
   final uri = Uri.parse('$apiBaseUrl/api/auth/search/');
@@ -328,8 +358,9 @@ Map<String, String> authGetHeaders(String token) => {
   'Authorization': 'Token $token',
 };
 
-const _kNoConnection =
-    'Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
+String get _kNoConnection => isEnglishLocale
+    ? 'No internet connection. Check your connection and try again.'
+    : 'Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
 
 // Transport failures, matched by text so this works on every platform (dart:io
 // types aren't available on web, so we can't type-check SocketException here).
@@ -358,12 +389,13 @@ bool _looksLikeNetworkFailure(String text) {
 /// Removes anything that would expose infrastructure — the API host/IP, a
 /// `uri=...` tail, or a bare address — from a message before it reaches a user.
 String _scrubEndpoints(String message) {
+  final placeholder = isEnglishLocale ? 'the server' : 'τον διακομιστή';
   var out = message;
-  if (apiBaseUrl.isNotEmpty) out = out.replaceAll(apiBaseUrl, 'τον διακομιστή');
+  if (apiBaseUrl.isNotEmpty) out = out.replaceAll(apiBaseUrl, placeholder);
   out = out.replaceAll(RegExp(r',?\s*uri=\S+'), '');
-  out = out.replaceAll(RegExp(r'https?://\S+'), 'τον διακομιστή');
+  out = out.replaceAll(RegExp(r'https?://\S+'), placeholder);
   // Bare IPv4, with or without a port.
-  out = out.replaceAll(RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'), 'τον διακομιστή');
+  out = out.replaceAll(RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'), placeholder);
   return out.trim();
 }
 
@@ -378,10 +410,14 @@ String friendlyError(Object error) {
   final raw = error.toString();
   if (_looksLikeNetworkFailure(raw)) return _kNoConnection;
   if (raw.toLowerCase().contains('timeoutexception')) {
-    return 'Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.';
+    return isEnglishLocale
+        ? 'Connection timed out. Try again.'
+        : 'Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.';
   }
   final message = _scrubEndpoints(raw.replaceFirst('Exception: ', ''));
-  if (message.isEmpty) return 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
+  if (message.isEmpty) {
+    return isEnglishLocale ? 'Something went wrong. Try again.' : 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
+  }
   return message;
 }
 
@@ -390,8 +426,11 @@ String friendlyHttpError(http.Response response) {
   try {
     final decoded = jsonDecode(body);
     if (decoded is Map<String, dynamic>) {
-      return decoded['error']?.toString() ?? 'Το αίτημα απέτυχε';
+      return decoded['error']?.toString() ??
+          (isEnglishLocale ? 'The request failed' : 'Το αίτημα απέτυχε');
     }
   } catch (_) {}
-  return 'Το αίτημα απέτυχε (${response.statusCode})';
+  return isEnglishLocale
+      ? 'The request failed (${response.statusCode})'
+      : 'Το αίτημα απέτυχε (${response.statusCode})';
 }

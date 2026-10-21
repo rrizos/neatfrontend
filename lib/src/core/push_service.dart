@@ -12,6 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'http_client.dart' as http;
 
 import 'api.dart';
+import 'locale_state.dart';
 
 const _softChannelId = 'soft_channel';
 const _messagesChannelId = 'messages_channel';
@@ -203,18 +204,24 @@ class PushService {
     final androidImpl = _local
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
-    await androidImpl?.createNotificationChannel(const AndroidNotificationChannel(
+    // Not const: the channel's display name/description follow the app's
+    // language, and Android does pick up a changed name/description for an
+    // existing channel id on a repeat createNotificationChannel() call (only
+    // importance is locked in after first creation).
+    await androidImpl?.createNotificationChannel(AndroidNotificationChannel(
       _softChannelId,
-      'Δραστηριότητα',
-      description: 'Μου αρέσει, ακόλουθοι, σχόλια και άλλη δραστηριότητα',
+      isEnglishLocale ? 'Activity' : 'Δραστηριότητα',
+      description: isEnglishLocale
+          ? 'Likes, followers, comments and other activity'
+          : 'Μου αρέσει, ακόλουθοι, σχόλια και άλλη δραστηριότητα',
       importance: Importance.defaultImportance,
       playSound: false,
       enableVibration: false,
     ));
-    await androidImpl?.createNotificationChannel(const AndroidNotificationChannel(
+    await androidImpl?.createNotificationChannel(AndroidNotificationChannel(
       _messagesChannelId,
-      'Μηνύματα',
-      description: 'Νέα προσωπικά μηνύματα',
+      isEnglishLocale ? 'Messages' : 'Μηνύματα',
+      description: isEnglishLocale ? 'New direct messages' : 'Νέα προσωπικά μηνύματα',
       importance: Importance.high,
       playSound: true,
       enableVibration: true,

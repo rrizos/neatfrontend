@@ -430,7 +430,7 @@
   "auditChainBroken": "Η αλυσίδα ελέγχου έσπασε από την εγγραφή #{id} — μια εγγραφή τροποποιήθηκε ή αφαιρέθηκε εκτός της εφαρμογής.",
   "reactionsTitle": "Αντιδράσεις",
   "tapToRemoveReaction": "Πατήστε για αφαίρεση",
-  "addBio": "Προσθέσε bio",
+  "addBio": "Προσθέστε βιογραφικό",
   "joiningCity": "Μπαίνεις στην {city}...",
   "returningToCity": "Επιστροφή στην {city}...",
   "neatPass": "Neat Pass",
@@ -477,5 +477,181 @@
   "savePassword": "Αποθήκευση",
   "support": "Υποστήριξη",
   "cityChangeLocked": "Θα μπορείς να αλλάξεις πόλη ξανά στις {date}.",
-  "cityChangeHint": "Πάτησε για αλλαγή. Μπορείς να αλλάξεις πόλη μία φορά τον μήνα."
+  "cityChangeHint": "Πάτησε για αλλαγή. Μπορείς να αλλάξεις πόλη μία φορά τον μήνα.",
+  "eventsTitle": "Εκδηλώσεις",
+  "eventsFeatured": "Ξεχωρίζουν",
+  "eventsUpcomingCount": "{count, plural, =0{Τίποτα προσεχές ακόμα} =1{1 προσεχής εκδήλωση} other{{count} προσεχείς εκδηλώσεις}}",
+  "eventsWhenAnytime": "Όλες οι μέρες",
+  "eventsWhenToday": "Σήμερα",
+  "eventsWhenTomorrow": "Αύριο",
+  "eventsWhenWeekend": "Σαββατοκύριακο",
+  "eventsWhenWeek": "Αυτή την εβδομάδα",
+  "eventsWhenMonth": "Αυτόν τον μήνα",
+  "eventsGoing": "{count, plural, =0{Γίνε ο πρώτος που θα πάει} =1{1 θα πάει} other{{count} θα πάνε}}",
+  "eventsYoureGoing": "Θα πας",
+  "eventsTickets": "Εισιτήρια",
+  "eventsRecent": "Πρόσφατα",
+  "eventsEmptyTitle": "Δεν υπάρχει ακόμα κάτι",
+  "eventsEmptyBody": "Γίνε ο πρώτος που θα οργανώσει κάτι στην πόλη σου.",
+  "eventsOfficialBadge": "Επίσημη",
+  "eventsCommunityBadge": "Κοινότητα",
+  "eventsOrganizedBy": "Διοργάνωση: {name}",
+  "eventsCommentsCount": "Σχόλια ({count})",
+  "profileCityPostsLabel": "Δημοσιεύσεις πόλης",
+  "profileGreecePostsLabel": "Δημοσιεύσεις Ελλάδας",
+  "profileNoGreecePosts": "Δεν υπάρχουν δημοσιεύσεις στην Ελλάδα",
+  "profileCityLikesLabel": "Likes πόλης",
+  "profileGreeceLikesLabel": "Likes Ελλάδας",
+  "profileCitySavedLabel": "Αποθηκευμένα πόλης",
+  "profileGreeceSavedLabel": "Αποθηκευμένα Ελλάδας",
+  "greeceWord": "Ελλάδα",
+  "composerHintGreece": "Δημοσιεύετε στην Ελλάδα",
+  "composerPlaceholder": "Δημοσιεύστε ενα neet...",
+  "viralDaily": "Ημερήσιο",
+  "viralWeekly": "Εβδομαδιαίο",
+  "viralMonthly": "Μηνιαίο",
+  "replaceAttachmentTitle": "Αντικατάσταση;",
+  "replaceAttachmentBody": "Η νέα επιλογή θα αντικαταστήσει αυτό που έχεις ήδη επισυνάψει.",
+  "replaceAttachmentConfirm": "Αντικατάσταση",
+  "copiedCheckmark": "✓  Αντιγράφηκε",
+  "copyInviteLinkWithLabel": "Αντιγραφή link πρόσκλησης",
+  "copyInviteLinkPlain": "Αντιγραφή link",
+  "lockedFeedSeeHow": "Δες πώς λειτουργεί",
+  "lockedFeedUntilThenGreece": "Μέχρι τότε βλέπεις το feed της Ελλάδας.",
+  "greeceFeedPromoTitle": "Feed Ελλάδας",
+  "greeceFeedPromoBody": "Posts από χρήστες σε όλη την Ελλάδα, σε ένα feed.",
+  "greeceFeedPromoTryNow": "Δοκίμασέ το",
+  "greeceFeedPromoLater": "Αργότερα",
+  "followingTab": "Ακολουθείτε",
+  "invitePasteHint": "Επικόλλησέ το σε WhatsApp, Instagram ή όπου κάνετε παρέα.",
+  "inviteUntilThenGreeceOpen": "Μέχρι τότε δεν περιμένεις: το feed της Ελλάδας είναι ήδη ανοιχτό για σένα.",
+  "peopleWord": "άτομα",
+  "inviteFriendsButton": "Πρόσκλεσε φίλους",
+  "citySignupTip": "Επιλέξτε προσεκτικά την πόλη σας! Μπορείτε να αλλάξετε πόλη μετά από 1 μήνα.",
+  "lockedFeedMemberCount": "{count} από {threshold} άτομα",
+  "@lockedFeedMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "lockExplainerBody": "Η πόλη ξεκλειδώνει μόλις φτάσουμε τους {threshold} χρήστες. Στο μεταξύ μπορείς να δεις το feed ολόκληρης της Ελλάδας ή να καλέσεις φίλους από την πόλη σου!",
+  "@lockExplainerBody": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToStartChat": "Πάτησε για να ξεκινήσεις συνομιλία",
+  "sentAPostYou": "Έστειλες μια δημοσίευση",
+  "sentAPostThem": "Έστειλε μια δημοσίευση",
+  "sentAPhotoYou": "Έστειλες μια φωτογραφία",
+  "sentAPhotoThem": "Έστειλε μια φωτογραφία",
+  "sentAGifYou": "Έστειλες ένα GIF",
+  "sentAGifThem": "Έστειλε ένα GIF",
+  "sentVoiceYou": "Έστειλες ένα ηχητικό μήνυμα",
+  "sentVoiceThem": "Έστειλε ένα ηχητικό μήνυμα",
+  "repliedYou": "Απάντησες",
+  "repliedThem": "Απάντησε",
+  "youPrefix": "Εσύ: {msg}",
+  "@youPrefix": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "readLabel": "Αναγνώστηκε",
+  "sentLabel": "Στάλθηκε",
+  "typingLabel": "Πληκτρολογεί...",
+  "timeNowShort": "τώρα",
+  "timeMinutesShortSuffix": "{n}λ",
+  "@timeMinutesShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursShortSuffix": "{n}ω",
+  "@timeHoursShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysShortSuffix": "{n}η",
+  "@timeDaysShortSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeNowLabel": "Ενεργός/ή τώρα",
+  "activeMinutesAgo": "Ενεργός/ή πριν {n}λ",
+  "@activeMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeHoursAgo": "Ενεργός/ή πριν {n}ω",
+  "@activeHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "activeDaysAgo": "Ενεργός/ή πριν {n}η",
+  "@activeDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "newMessagesCount": "{count} νέα μηνύματα · {time}",
+  "@newMessagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noConnectionError": "Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
+  "connectionTimeoutError": "Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.",
+  "somethingWentWrongRetry": "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
+  "requestFailedGeneric": "Το αίτημα απέτυχε",
+  "requestFailedWithCode": "Το αίτημα απέτυχε ({code})",
+  "@requestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "notifChannelActivityName": "Δραστηριότητα",
+  "notifChannelActivityDesc": "Μου αρέσει, ακόλουθοι, σχόλια και άλλη δραστηριότητα",
+  "notifChannelMessagesName": "Μηνύματα",
+  "notifChannelMessagesDesc": "Νέα προσωπικά μηνύματα",
+  "savedLabel": "Αποθηκεύτηκε",
+  "saveLabel": "Αποθήκευση",
+  "saveFailedLabel": "Αποτυχία αποθήκευσης",
+  "conversationBlockedBanner": "Ο χρήστης αποκλείστηκε",
+  "messageInputHint": "Μήνυμα...",
+  "voiceDownloadFailed": "Το ηχητικό δεν κατέβηκε",
+  "voicePlaybackFailed": "Το ηχητικό δεν παίζει",
+  "voiceStartFailed": "Το ηχητικό δεν ξεκίνησε"
 }

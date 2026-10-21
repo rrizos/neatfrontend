@@ -24,6 +24,7 @@ import '../core/api.dart';
 import '../core/deleted_posts.dart';
 import '../core/avatar_store.dart';
 import '../core/link_preview.dart';
+import '../core/locale_state.dart';
 import '../core/media_cache.dart';
 import '../core/models.dart';
 import '../core/neat_loader.dart';
@@ -31,6 +32,7 @@ import 'dm_media.dart';
 import '../core/post_card.dart';
 import '../core/realtime_service.dart';
 import '../core/report_post_sheet.dart';
+import '../core/sheet_style.dart';
 
 // ─── Colour tokens ────────────────────────────────────────────────────────────
 
@@ -171,12 +173,13 @@ BorderRadius _bubbleRadius(bool mine, bool isLast) {
 
 // ─── Time helpers ─────────────────────────────────────────────────────────────
 
-String _inboxTime(DateTime t) {
+String _inboxTime(BuildContext context, DateTime t) {
+  final l10n = AppLocalizations.of(context);
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'τώρα';
-  if (d.inHours   < 1) return '${d.inMinutes}λ';
-  if (d.inDays    < 1) return '${d.inHours}ω';
-  if (d.inDays    < 7) return '${d.inDays}η';
+  if (d.inMinutes < 1) return l10n.timeNowShort;
+  if (d.inHours   < 1) return l10n.timeMinutesShortSuffix(d.inMinutes);
+  if (d.inDays    < 1) return l10n.timeHoursShortSuffix(d.inHours);
+  if (d.inDays    < 7) return l10n.timeDaysShortSuffix(d.inDays);
   return '${t.day}/${t.month}';
 }
 
@@ -187,13 +190,14 @@ const _kActiveNowThreshold = Duration(minutes: 5);
 
 /// Returns "Active now", "Active 3m ago", "Active 2h ago", "Active 3d ago",
 /// or null when last_active is unknown / too old (>7 days).
-String? _presenceLabel(DateTime? lastActive) {
+String? _presenceLabel(BuildContext context, DateTime? lastActive) {
   if (lastActive == null) return null;
+  final l10n = AppLocalizations.of(context);
   final d = DateTime.now().toUtc().difference(lastActive.toUtc());
-  if (d < _kActiveNowThreshold) return 'Ενεργός/ή τώρα';
-  if (d.inMinutes < 60) return 'Ενεργός/ή πριν ${d.inMinutes}λ';
-  if (d.inHours   < 24) return 'Ενεργός/ή πριν ${d.inHours}ω';
-  if (d.inDays    < 7)  return 'Ενεργός/ή πριν ${d.inDays}η';
+  if (d < _kActiveNowThreshold) return l10n.activeNowLabel;
+  if (d.inMinutes < 60) return l10n.activeMinutesAgo(d.inMinutes);
+  if (d.inHours   < 24) return l10n.activeHoursAgo(d.inHours);
+  if (d.inDays    < 7)  return l10n.activeDaysAgo(d.inDays);
   return null;
 }
 
@@ -202,12 +206,15 @@ bool _isActiveNow(DateTime? lastActive) {
   return DateTime.now().toUtc().difference(lastActive.toUtc()) < _kActiveNowThreshold;
 }
 
-String _chatTime(DateTime t) {
+const _kEnWeekdaysShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _kElWeekdaysShort = ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ'];
+
+String _chatTime(BuildContext context, DateTime t) {
   final d  = DateTime.now().difference(t);
   final hh = t.hour.toString().padLeft(2, '0');
   final mm = t.minute.toString().padLeft(2, '0');
   if (d.inDays == 0) return '$hh:$mm';
-  const days = ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ'];
+  final days = isEnglishLocale ? _kEnWeekdaysShort : _kElWeekdaysShort;
   if (d.inDays < 7) return '${days[t.weekday - 1]} $hh:$mm';
   return '${t.day}/${t.month}/${t.year}';
 }
@@ -528,9 +535,7 @@ class _MessagesPageState extends State<MessagesPage>
       useRootNavigator: true,
       backgroundColor: isLight ? _kBgLgt : _kBgDark,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-      ),
+      shape: sheetShape(radius: 14, isLight: isLight),
       builder: (_) => FractionallySizedBox(
         heightFactor: 0.92,
         child: _NewMessageSheet(
@@ -737,45 +742,48 @@ class _InboxRow extends StatelessWidget {
   final bool isLight;
   final VoidCallback onTap;
 
-  String get _preview {
+  String _preview(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final msg = summary.lastMessage;
     final me  = summary.lastSender == currentUsername;
-    if (msg.isEmpty) return 'Πάτησε για να ξεκινήσεις συνομιλία';
-    if (msg.startsWith(_kPostPrefix))   return me ? 'Έστειλες μια δημοσίευση'    : 'Έστειλε μια δημοσίευση';
-    if (_imagePrefixOf(msg) != null)    return me ? 'Έστειλες μια φωτογραφία'    : 'Έστειλε μια φωτογραφία';
-    if (msg.startsWith(_kGifUrlPrefix)) return me ? 'Έστειλες ένα GIF'           : 'Έστειλε ένα GIF';
-    if (msg.startsWith(_kVoicePrefix))  return me ? 'Έστειλες ένα ηχητικό μήνυμα' : 'Έστειλε ένα ηχητικό μήνυμα';
-    if (msg.startsWith(_kReplyPrefix))  return me ? 'Απάντησες'                  : 'Απάντησε';
-    return me ? 'Εσύ: $msg' : msg;
+    if (msg.isEmpty) return l10n.tapToStartChat;
+    if (msg.startsWith(_kPostPrefix))   return me ? l10n.sentAPostYou  : l10n.sentAPostThem;
+    if (_imagePrefixOf(msg) != null)    return me ? l10n.sentAPhotoYou : l10n.sentAPhotoThem;
+    if (msg.startsWith(_kGifUrlPrefix)) return me ? l10n.sentAGifYou   : l10n.sentAGifThem;
+    if (msg.startsWith(_kVoicePrefix))  return me ? l10n.sentVoiceYou  : l10n.sentVoiceThem;
+    if (msg.startsWith(_kReplyPrefix))  return me ? l10n.repliedYou    : l10n.repliedThem;
+    return me ? l10n.youPrefix(msg) : msg;
   }
 
   // Instagram-style "Sent Xh"/"Read Xh" — only meaningful for the last message
   // *you* sent, comparing its time (conversation.updated is bumped exactly
   // when it's created) against the other person's read cursor.
-  String get _statusLabel {
+  String _statusLabel(BuildContext context) {
     if (summary.lastSender != currentUsername) return '';
     if (summary.lastMessage.isEmpty) return '';
     final otherRead = summary.otherLastReadAt != null &&
         !summary.otherLastReadAt!.isBefore(summary.updated);
-    return otherRead ? 'Αναγνώστηκε' : 'Στάλθηκε';
+    final l10n = AppLocalizations.of(context);
+    return otherRead ? l10n.readLabel : l10n.sentLabel;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n      = AppLocalizations.of(context);
     final unread    = summary.unreadCount > 0;
     final name      = summary.otherFullName.isNotEmpty ? summary.otherFullName : summary.otherUser;
     final activeNow = _isActiveNow(summary.otherLastActive);
     final count     = summary.unreadCount;
-    final timeStr   = _inboxTime(summary.updated);
-    final status    = _statusLabel;
+    final timeStr   = _inboxTime(context, summary.updated);
+    final status    = _statusLabel(context);
     final timeLabel = status.isEmpty ? timeStr : '$status $timeStr';
 
     // Typing takes priority; then 2+ unread → count; else preview · time
     final previewText = summary.isTyping
-        ? 'Πληκτρολογεί...'
+        ? l10n.typingLabel
         : (unread && count >= 2)
-            ? '$count νέα μηνύματα · $timeStr'
-            : '$_preview · $timeLabel';
+            ? l10n.newMessagesCount(count, timeStr)
+            : '${_preview(context)} · $timeLabel';
     final previewColor = summary.isTyping
         ? (isLight ? const Color(0xff3880f4) : const Color(0xff5b9cf6))
         : unread
@@ -1620,9 +1628,7 @@ class _ConversationPageState extends State<ConversationPage>
       context: context,
       useRootNavigator: true,
       backgroundColor: bg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: sheetShape(radius: 20, isLight: isLight),
       builder: (sheetCtx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1664,9 +1670,9 @@ class _ConversationPageState extends State<ConversationPage>
                         context: context,
                         useRootNavigator: true,
                         backgroundColor: const Color(0xff1c1c1e),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                        ),
+                        // Always dark regardless of theme, so the border is
+                        // unconditional too — no isLight to check here.
+                        shape: sheetShape(radius: 20, isLight: false),
                         isScrollControlled: true,
                         builder: (_) => DraggableScrollableSheet(
                           expand: false,
@@ -1704,7 +1710,7 @@ class _ConversationPageState extends State<ConversationPage>
                 (msg.mediaUrl.isNotEmpty || _imagePrefixOf(msg.text) != null))
               ListTile(
                 leading: Icon(Icons.download_rounded, color: fgClr),
-                title: Text('Αποθήκευση', style: TextStyle(color: fgClr)),
+                title: Text(AppLocalizations.of(context).saveLabel, style: TextStyle(color: fgClr)),
                 onTap: () { Navigator.of(sheetCtx).pop(); _saveMessageImage(msg); },
               ),
             if (_copyableText(msg) != null)
@@ -1765,9 +1771,7 @@ class _ConversationPageState extends State<ConversationPage>
       context: context,
       useRootNavigator: true,
       backgroundColor: bg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: sheetShape(radius: 20, isLight: isLight),
       builder: (sheetCtx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2410,6 +2414,10 @@ class _ConversationPageState extends State<ConversationPage>
             jsonDecode(res.body) as Map<String, dynamic>,
           );
           if (mounted) {
+            // The bytes are in hand; the server has just named them. Without
+            // this the sender downloads their own recording back before they
+            // can play it, which is the one fetch nobody should ever need.
+            if (mediaBytes != null) DmMedia.remember(saved.id, mediaBytes);
             setState(() {
               final at = _messages.indexWhere((m) => m.id == opt.id);
               if (at >= 0) {
@@ -2572,13 +2580,13 @@ class _ConversationPageState extends State<ConversationPage>
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Αποθηκεύτηκε'), duration: Duration(seconds: 2)),
+          SnackBar(content: Text(AppLocalizations.of(context).savedLabel), duration: const Duration(seconds: 2)),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Αποτυχία αποθήκευσης'), duration: Duration(seconds: 2)),
+          SnackBar(content: Text(AppLocalizations.of(context).saveFailedLabel), duration: const Duration(seconds: 2)),
         );
       }
     }
@@ -2734,9 +2742,7 @@ class _ConversationPageState extends State<ConversationPage>
       context: context,
       useRootNavigator: true,
       backgroundColor: isLight ? _kBgLgt : _kBgDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-      ),
+      shape: sheetShape(radius: 14, isLight: isLight),
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2888,7 +2894,7 @@ class _ConversationPageState extends State<ConversationPage>
                       overflow: TextOverflow.ellipsis,
                     ),
                     Builder(builder: (_) {
-                      final label = _presenceLabel(_otherLastActive);
+                      final label = _presenceLabel(context, _otherLastActive);
                       final activeNow = _isActiveNow(_otherLastActive);
                       return Text(
                         label ?? '@${widget.otherUsername}',
@@ -3262,6 +3268,7 @@ class _MessageRow extends StatelessWidget {
     if (voiceData != null) {
       return _VoiceBubble(
         bytes: voiceData.bytes.isEmpty ? null : voiceData.bytes,
+        mediaUrl: message.mediaUrl,
         messageId: message.id,
         conversationId: conversationId,
         token: token,
@@ -3762,6 +3769,7 @@ class _TemporaryPhotoBubble extends StatelessWidget {
 class _VoiceBubble extends StatefulWidget {
   const _VoiceBubble({
     required this.bytes,
+    required this.mediaUrl,
     required this.messageId,
     required this.conversationId,
     required this.token,
@@ -3774,6 +3782,10 @@ class _VoiceBubble extends StatefulWidget {
   /// The recording, when the message carried it. Null means it is fetched on
   /// play — a voice note nobody listens to is never downloaded at all.
   final Uint8List? bytes;
+
+  /// Where the file is, when the thread payload said so. Empty falls back to
+  /// asking the media endpoint, which is all an older server can answer.
+  final String mediaUrl;
   final int messageId;
   final int conversationId;
   final String token;
@@ -3790,6 +3802,14 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
   late final AudioPlayer _player;
   bool _playing = false;
   bool _loading = false;
+
+  /// Set when a tap could not produce sound, so the bubble can say so instead
+  /// of sitting there looking like the tap never landed. Tapping again retries.
+  bool _failed = false;
+
+  /// True once this note has actually produced sound, which is the only
+  /// evidence that the audio session was ours to play on.
+  bool _started = false;
   Duration _position = Duration.zero;
   String? _tempPath;
 
@@ -3797,13 +3817,24 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
   void initState() {
     super.initState();
     _player = AudioPlayer();
+    // audioplayers claims the audio session once, when the plugin starts up.
+    // The recorder then moves it to playAndRecord and never gives it back, so
+    // from the first voice note anyone records until the app is killed, every
+    // note plays under a recording session. Claiming playback per player puts
+    // it back.
+    unawaited(_player.setAudioContext(
+      AudioContext(iOS: AudioContextIOS(category: AVAudioSessionCategory.playback)),
+    ));
     _player.onPlayerStateChanged.listen((s) {
+      if (s == PlayerState.playing) _started = true;
       if (mounted) setState(() => _playing = s == PlayerState.playing);
     });
     _player.onPositionChanged.listen((p) {
+      if (p > Duration.zero) _started = true;
       if (mounted) setState(() => _position = p);
     });
     _player.onPlayerComplete.listen((_) {
+      _started = true;
       if (mounted) setState(() { _playing = false; _position = Duration.zero; });
     });
   }
@@ -3817,14 +3848,91 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
 
   Future<void> _toggle() async {
     if (_playing) { await _player.pause(); return; }
+    if (_failed) setState(() => _failed = false); // a tap is also a retry
+    _started = false;
     if (_tempPath == null) {
       final bytes = widget.bytes ?? await _fetch();
-      if (bytes == null || !mounted) return;
+      if (!mounted) return;
+      if (bytes == null || bytes.isEmpty) {
+        debugPrint('[voice] ${widget.messageId}: no bytes to play');
+        setState(() => _failed = true);
+        _say(AppLocalizations.of(context).voiceDownloadFailed, DmMedia.lastError);
+        return;
+      }
       final dir = await getTemporaryDirectory();
-      _tempPath = '${dir.path}/neat_play_${identityHashCode(this)}.aac';
-      await File(_tempPath!).writeAsBytes(bytes);
+      final path =
+          '${dir.path}/neat_play_${identityHashCode(this)}.${_containerExtension(bytes)}';
+      await File(path).writeAsBytes(bytes);
+      // Only once it is really on disk: a half-written path that stays cached
+      // would make every later tap fail too.
+      _tempPath = path;
+      debugPrint('[voice] ${widget.messageId}: ${bytes.length} bytes -> $path');
     }
-    await _player.play(DeviceFileSource(_tempPath!));
+    try {
+      // Claimed here and not only in initState. The recorder moves the session
+      // to playAndRecord while it runs and hands it back on its own schedule,
+      // so a bubble built before a recording — every bubble in the chat you
+      // just recorded in — was left holding a session set up for a microphone.
+      // That is why playing a note you had only just sent did nothing until
+      // you left the chat and came back, which built the bubble afresh.
+      await _player.setAudioContext(
+        AudioContext(iOS: AudioContextIOS(category: AVAudioSessionCategory.playback)),
+      );
+      await _player.play(DeviceFileSource(_tempPath!));
+      _watchForSilence();
+    } catch (e) {
+      debugPrint('[voice] ${widget.messageId}: play failed: $e');
+      if (mounted) setState(() => _failed = true);
+      _say(AppLocalizations.of(context).voicePlaybackFailed, '$e');
+    }
+  }
+
+  /// Not every failure throws: a session someone else owns simply never
+  /// starts, and the button would sit there looking pressed. If nothing is
+  /// playing shortly after being asked to, say so and let the tap be retried.
+  void _watchForSilence() {
+    Future.delayed(const Duration(seconds: 4), () {
+      if (!mounted || _started) return;
+      setState(() => _failed = true);
+      _say(AppLocalizations.of(context).voiceStartFailed, 'player never started');
+    });
+  }
+
+  /// Tells the person the tap failed, and carries the technical reason with it
+  /// so a report of this is something anyone can act on.
+  void _say(String message, String detail) {
+    if (!mounted) return;
+    final short = detail.length > 120 ? '${detail.substring(0, 120)}…' : detail;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(short.isEmpty ? message : '$message — $short'),
+      ),
+    );
+  }
+
+  /// The file extension the bytes actually deserve.
+  ///
+  /// Voice notes arrive in two shapes: an iPhone records raw ADTS AAC, an
+  /// Android phone an MPEG-4 (.m4a) file. iOS picks its parser from the
+  /// extension alone — AVURLAsset never looks inside the file — so an Android
+  /// recording written to a `.aac` path fails to open and pressing play does
+  /// nothing at all, silently. That was every voice note sent from Android to
+  /// an iPhone. Sniffing costs eight bytes and fixes the ones already sent.
+  static String _containerExtension(Uint8List bytes) {
+    // 'ftyp' at offset 4 — an MPEG-4 container (m4a/mp4).
+    if (bytes.length >= 8 &&
+        bytes[4] == 0x66 &&
+        bytes[5] == 0x74 &&
+        bytes[6] == 0x79 &&
+        bytes[7] == 0x70) {
+      return 'm4a';
+    }
+    // ADTS sync word: twelve set bits, then two layer bits that must be zero.
+    if (bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xF6) == 0xF0) {
+      return 'aac';
+    }
+    return 'm4a';
   }
 
   /// Downloads the recording the first time play is pressed. The spinner
@@ -3833,13 +3941,23 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
   Future<Uint8List?> _fetch() async {
     if (widget.messageId < 0) return null;
     setState(() => _loading = true);
-    final bytes = await DmMedia.load(
-      token: widget.token,
-      conversationId: widget.conversationId,
-      messageId: widget.messageId,
-    );
-    if (mounted) setState(() => _loading = false);
-    return bytes;
+    try {
+      return await DmMedia.load(
+        token: widget.token,
+        conversationId: widget.conversationId,
+        messageId: widget.messageId,
+        mediaUrl: widget.mediaUrl,
+      ).timeout(const Duration(seconds: 30));
+    } catch (e) {
+      DmMedia.lastError = '$e';
+      debugPrint('[voice] ${widget.messageId}: fetch failed: $e');
+      return null;
+    } finally {
+      // In a finally, because this is what kept the spinner turning: anything
+      // that threw or never answered left _loading true for as long as the
+      // chat stayed open, and every later tap awaited the same dead future.
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -3867,11 +3985,21 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
                       padding: const EdgeInsets.all(4),
                       child: CircularProgressIndicator(strokeWidth: 2, color: fg),
                     )
-                  : Icon(
-                      _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: fg,
-                      size: 28,
-                    ),
+                  : _failed
+                      // A drawn glyph rather than a Material icon: a codepoint
+                      // that is not in the shipped release renders as an empty
+                      // box in a Shorebird patch.
+                      ? Center(
+                          child: Text(
+                            '↻',
+                            style: TextStyle(color: fg, fontSize: 20, height: 1),
+                          ),
+                        )
+                      : Icon(
+                          _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          color: fg,
+                          size: 28,
+                        ),
             ),
             const SizedBox(width: 8),
             _WaveformBars(
@@ -3937,7 +4065,7 @@ class _TimeDivider extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
         child: Text(
-          _chatTime(time),
+          _chatTime(context, time),
           style: TextStyle(color: isLight ? _kSubLgt : _kSubDark, fontSize: 12),
         ),
       ),
@@ -4005,7 +4133,7 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
 }
 
 class _BlockedBanner extends StatelessWidget {
-  const _BlockedBanner({required this.isLight, this.message = 'Ο χρήστης αποκλείστηκε'});
+  const _BlockedBanner({required this.isLight, required this.message});
 
   final bool isLight;
   final String message;
@@ -4204,6 +4332,13 @@ class _ComposerState extends State<_Composer> {
     final ok = await _recorder.hasPermission();
     if (!ok || !mounted) return;
     final dir = await getTemporaryDirectory();
+    // Deliberately still `.aac`, which on iOS makes AVAudioRecorder write a
+    // raw ADTS stream rather than an MPEG-4 file. Recording `.m4a` here would
+    // be tidier — Android muxes MPEG-4 either way — but every build already in
+    // the wild names its playback file `.aac` and so cannot open an MPEG-4 at
+    // all (see _containerExtension). Switching the recorder before that fix is
+    // widespread would break voice notes for everyone who has not updated.
+    // Worth doing a release or two after this one, not now.
     _recPath = '${dir.path}/neat_voice_${DateTime.now().millisecondsSinceEpoch}.aac';
     await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: _recPath!);
     _waveform.clear();
@@ -4390,7 +4525,7 @@ class _ComposerState extends State<_Composer> {
                 ),
                 cursorColor: _kBlue,
                 decoration: InputDecoration(
-                  hintText: 'Μήνυμα...',
+                  hintText: AppLocalizations.of(context).messageInputHint,
                   hintStyle: TextStyle(
                     color: widget.isLight ? _kSubLgt : _kSubDark,
                     fontSize: 15,

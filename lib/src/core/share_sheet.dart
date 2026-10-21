@@ -577,7 +577,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                     const SizedBox(width: 16),
                     if (!kIsWeb && (widget.post.media.isNotEmpty || widget.post.imageUrl.isNotEmpty)) ...[
                       _ExtBtn(
-                        label: _mediaSaved ? 'Αποθηκεύτηκε' : 'Αποθήκευση',
+                        label: _mediaSaved ? AppLocalizations.of(context).savedLabel : AppLocalizations.of(context).saveLabel,
                         onTap: _mediaSaved ? null : _saveMedia,
                         child: _mediaSaved
                             ? _CheckIcon(isLight: isLight)
