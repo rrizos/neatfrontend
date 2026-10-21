@@ -5,6 +5,7 @@ import 'http_client.dart' as http;
 
 import '../../l10n/app_localizations.dart';
 import 'api.dart';
+import 'sheet_style.dart';
 
 class _ReportReason {
   final String key;
@@ -189,9 +190,7 @@ Future<void> _showReportSheet(
     isScrollControlled: true,
     backgroundColor: isLight ? Colors.white : const Color(0xff000000),
     showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
+    shape: sheetShape(radius: 16, isLight: isLight),
     builder: (_) => _ReportSheet(submit: submit),
   );
 }

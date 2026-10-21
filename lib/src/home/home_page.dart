@@ -27,7 +27,10 @@ import '../app.dart';
 import '../core/api.dart';
 import '../core/avatar_store.dart';
 import '../core/background_upload.dart';
+import '../core/comment_photo.dart';
+import '../core/city_names.dart';
 import '../core/invite_sheet.dart';
+import '../core/locale_state.dart';
 import '../core/link_preview.dart';
 import '../core/media_cache.dart';
 import '../core/mentions.dart';
@@ -2231,8 +2234,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           children: [
                             Text(
                               (_feedScope == 'greece' || (kLockedCitiesEnabled && widget.session.user.cityLocked))
-                                  ? 'Δημοσιεύετε στην Ελλάδα'
-                                  : 'Δημοσιεύετε στην ${widget.session.user.city}',
+                                  ? AppLocalizations.of(context).composerHintGreece
+                                  : (isEnglishLocale
+                                      ? 'Posting to ${cityDisplayName(widget.session.user.city)}'
+                                      : 'Δημοσιεύετε στην ${widget.session.user.city}'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
@@ -2279,7 +2284,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           ),
                                           cursorColor: dimColor,
                                           decoration: InputDecoration(
-                                            hintText: 'Δημοσιεύστε ενα neet...',
+                                            hintText: AppLocalizations.of(context).composerPlaceholder,
                                             hintStyle: TextStyle(
                                               color: isLight
                                                   ? const Color(0xff616161)
@@ -3643,7 +3648,7 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
                 Icon(Icons.check_rounded, size: 13, color: const Color(0xff34C759)),
               if (widget.feedScope != 'greece') const SizedBox(width: 13),
               const SizedBox(width: 7),
-              Text('Ελλάδα',
+              Text(AppLocalizations.of(context).greeceWord,
                   style: TextStyle(
                     color: isLight ? Colors.black : Colors.white,
                     fontSize: 13,
@@ -3702,7 +3707,7 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
         height: 52,
         alignment: Alignment.center,
         child: Text(
-          widget.city,
+          cityDisplayName(widget.city),
           style: TextStyle(color: activeClr, fontSize: 17, fontWeight: FontWeight.w800),
         ),
       );
@@ -3710,7 +3715,9 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
 
     // Home — two tabs: [city/Ελλάδα ▼] | [Ακολουθείτε]
     // Dropdown only opens when already on tab 0; tapping from tab 1 just switches tabs.
-    final tab0Label = widget.feedScope == 'greece' ? 'Ελλάδα' : widget.city;
+    final tab0Label = widget.feedScope == 'greece'
+        ? AppLocalizations.of(context).greeceWord
+        : cityDisplayName(widget.city);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -4029,10 +4036,11 @@ class _ViralViewState extends State<_ViralView> {
           : const Color(0xffcd7f32);
 
   String _periodLabel(_ViralPeriod p) {
+    final l10n = AppLocalizations.of(context);
     switch (p) {
-      case _ViralPeriod.daily:   return 'Ημερήσιο';
-      case _ViralPeriod.weekly:  return 'Εβδομαδιαίο';
-      case _ViralPeriod.monthly: return 'Μηνιαίο';
+      case _ViralPeriod.daily:   return l10n.viralDaily;
+      case _ViralPeriod.weekly:  return l10n.viralWeekly;
+      case _ViralPeriod.monthly: return l10n.viralMonthly;
     }
   }
 
@@ -4188,9 +4196,9 @@ class _ViralViewState extends State<_ViralView> {
                               color: isLight ? Colors.white : const Color(0xff141414),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               itemBuilder: (_) => [
-                                _periodMenuItem('Ημερήσιο', _ViralPeriod.daily, isLight),
-                                _periodMenuItem('Εβδομαδιαίο', _ViralPeriod.weekly, isLight),
-                                _periodMenuItem('Μηνιαίο', _ViralPeriod.monthly, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralDaily, _ViralPeriod.daily, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralWeekly, _ViralPeriod.weekly, isLight),
+                                _periodMenuItem(AppLocalizations.of(context).viralMonthly, _ViralPeriod.monthly, isLight),
                               ],
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -6173,27 +6181,28 @@ class _CommentSheetState extends State<_CommentSheet> {
       context: context,
       builder: (ctx) {
         final isLight = Theme.of(ctx).brightness == Brightness.light;
+        final l10n = AppLocalizations.of(ctx);
         return AlertDialog(
           backgroundColor: isLight ? Colors.white : const Color(0xff1c1c1e),
           title: Text(
-            'Αντικατάσταση;',
+            l10n.replaceAttachmentTitle,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: isLight ? Colors.black : Colors.white,
             ),
           ),
           content: Text(
-            'Η νέα επιλογή θα αντικαταστήσει αυτό που έχεις ήδη επισυνάψει.',
+            l10n.replaceAttachmentBody,
             style: TextStyle(color: isLight ? const Color(0xff555555) : const Color(0xffaaaaaa)),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Ακύρωση'),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Αντικατάσταση', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l10n.replaceAttachmentConfirm, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -6592,10 +6601,10 @@ class _CommentSheetState extends State<_CommentSheet> {
                 ],
                 if (imgBytes != null) ...[
                   const SizedBox(height: 8),
-                  _CommentPhoto(bytes: imgBytes),
+                  CommentPhoto(bytes: imgBytes),
                 ] else if (isNetworkImg) ...[
                   const SizedBox(height: 8),
-                  _CommentPhoto(url: resolvedImgUrl),
+                  CommentPhoto(url: resolvedImgUrl),
                 ],
                 const SizedBox(height: 6),
                 Row(
@@ -7142,109 +7151,6 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Comment photo
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A photo attached to a comment, sized the way TikTok sizes them.
-///
-/// The thumbnail keeps its aspect ratio inside a fixed box rather than filling
-/// the comment's width, so a portrait shot — which used to render at full
-/// width and whatever height that implied — can't swallow the thread. Tapping
-/// opens the full image.
-class _CommentPhoto extends StatelessWidget {
-  const _CommentPhoto({this.bytes, this.url});
-
-  final Uint8List? bytes;
-  final String? url;
-
-  // Both caps apply, and RenderImage fits the picture inside them without
-  // distorting it: a landscape photo ends up 168 wide, a portrait one 210 tall.
-  static const double _maxWidth = 168;
-  static const double _maxHeight = 210;
-
-  @override
-  Widget build(BuildContext context) {
-    // Decoding a full-resolution photo just to draw it at thumbnail size is
-    // what makes a comment thread with a few pictures expensive.
-    final cacheWidth =
-        (_maxWidth * MediaQuery.devicePixelRatioOf(context)).round();
-    final Widget? thumb = bytes != null
-        ? Image.memory(bytes!, cacheWidth: cacheWidth, gaplessPlayback: true)
-        : (url != null && url!.isNotEmpty
-            ? Image.network(url!, cacheWidth: cacheWidth, gaplessPlayback: true)
-            : null);
-    if (thumb == null) return const SizedBox.shrink();
-
-    return GestureDetector(
-      onTap: () => _openFullscreen(context),
-      // Align both anchors the thumbnail left and — the part that matters —
-      // hands the ConstrainedBox loose constraints. A parent that sizes its
-      // children to a tight width (a ListView, a stretched Column) would
-      // otherwise override maxWidth entirely and the cap would do nothing.
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: _maxWidth,
-            maxHeight: _maxHeight,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: thumb,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _openFullscreen(BuildContext context) {
-    final full = bytes != null
-        ? Image.memory(bytes!, fit: BoxFit.contain)
-        : Image.network(url!, fit: BoxFit.contain);
-    Navigator.of(context).push(PageRouteBuilder<void>(
-      opaque: false,
-      pageBuilder: (ctx, animation, secondaryAnimation) {
-        return Scaffold(
-          backgroundColor: Colors.black,
-          body: Stack(
-            children: [
-              Center(
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4,
-                  child: SizedBox(
-                    width: MediaQuery.of(ctx).size.width,
-                    height: MediaQuery.of(ctx).size.height,
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(ctx).pop(),
-                      child: full,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: MediaQuery.of(ctx).padding.top + 12,
-                right: 16,
-                child: GestureDetector(
-                  onTap: () => Navigator.of(ctx).pop(),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.black54,
-                      shape: BoxShape.circle,
-                    ),
-                    padding: const EdgeInsets.all(8),
-                    child: const Icon(Icons.close, color: Colors.white, size: 22),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    ));
-  }
-}
 
 // ── Shared painted chevron (font-independent ▾) ───────────────────────────────
 
@@ -7379,7 +7285,9 @@ class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
                   const Text('🔒', style: TextStyle(fontSize: 40)),
                   const SizedBox(height: 14),
                   Text(
-                    'Το feed ${cityGenitive(widget.city)} είναι κλειδωμένο',
+                    isEnglishLocale
+                        ? 'The ${cityDisplayName(widget.city)} feed is locked'
+                        : 'Το feed ${cityGenitive(widget.city)} είναι κλειδωμένο',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
@@ -7391,11 +7299,15 @@ class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    widget.threshold > 0 && remaining > 0
-                        ? 'Μένουν $remaining άτομα από ${cityAccusative(widget.city)} '
-                            'για να ανοίξει.'
-                        : 'Ανοίγει μόλις μαζευτεί αρκετός κόσμος από '
-                            '${cityAccusative(widget.city)}.',
+                    isEnglishLocale
+                        ? (widget.threshold > 0 && remaining > 0
+                            ? '$remaining more people from ${cityDisplayName(widget.city)} to go.'
+                            : 'Opens as soon as enough people from ${cityDisplayName(widget.city)} join.')
+                        : (widget.threshold > 0 && remaining > 0
+                            ? 'Μένουν $remaining άτομα από ${cityAccusative(widget.city)} '
+                                'για να ανοίξει.'
+                            : 'Ανοίγει μόλις μαζευτεί αρκετός κόσμος από '
+                                '${cityAccusative(widget.city)}.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14.5, height: 1.45, color: muted),
                   ),
@@ -7412,7 +7324,7 @@ class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${widget.memberCount} από ${widget.threshold} άτομα',
+                      AppLocalizations.of(context).lockedFeedMemberCount(widget.memberCount, widget.threshold),
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -7435,7 +7347,9 @@ class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
                         ),
                       ),
                       child: Text(
-                        _copied ? '✓  Αντιγράφηκε' : 'Αντιγραφή link πρόσκλησης',
+                        _copied
+                            ? AppLocalizations.of(context).copiedCheckmark
+                            : AppLocalizations.of(context).copyInviteLinkWithLabel,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
@@ -7455,14 +7369,14 @@ class _LockedFeedPlaceholderState extends State<_LockedFeedPlaceholder> {
                       threshold: widget.threshold,
                     ),
                     style: TextButton.styleFrom(foregroundColor: muted),
-                    child: const Text(
-                      'Δες πώς λειτουργεί',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    child: Text(
+                      AppLocalizations.of(context).lockedFeedSeeHow,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Μέχρι τότε βλέπεις το feed της Ελλάδας.',
+                    AppLocalizations.of(context).lockedFeedUntilThenGreece,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: muted),
                   ),
@@ -7694,7 +7608,7 @@ class _PopupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Feed Ελλάδας',
+                  AppLocalizations.of(context).greeceFeedPromoTitle,
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -7704,7 +7618,7 @@ class _PopupCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Posts από χρήστες σε όλη την Ελλάδα, σε ένα feed.',
+                  AppLocalizations.of(context).greeceFeedPromoBody,
                   style: TextStyle(
                     fontSize: 14,
                     color: subColor,
@@ -7731,9 +7645,9 @@ class _PopupCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Δοκίμασέ το',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context).greeceFeedPromoTryNow,
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -7746,7 +7660,7 @@ class _PopupCard extends StatelessWidget {
                   onTap: onClose,
                   child: Center(
                     child: Text(
-                      'Αργότερα',
+                      AppLocalizations.of(context).greeceFeedPromoLater,
                       style: TextStyle(
                         fontSize: 14,
                         color: subColor,
@@ -7845,7 +7759,7 @@ class _FeedDropdownPreview extends StatelessWidget {
                           Expanded(
                             child: Center(
                               child: Text(
-                                'Ακολουθείτε',
+                                AppLocalizations.of(context).followingTab,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -7885,7 +7799,7 @@ class _FeedDropdownPreview extends StatelessWidget {
                       Positioned(
                         left: 14,
                         top: 8,
-                        child: _menu(isLight, activeClr),
+                        child: _menu(context, isLight, activeClr),
                       ),
                     ],
                   ),
@@ -7898,7 +7812,7 @@ class _FeedDropdownPreview extends StatelessWidget {
     );
   }
 
-  Widget _menu(bool isLight, Color textColor) {
+  Widget _menu(BuildContext context, bool isLight, Color textColor) {
     return Container(
       width: 150,
       decoration: BoxDecoration(
@@ -7920,8 +7834,8 @@ class _FeedDropdownPreview extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _previewMenuRow(city, selected: true, textColor: textColor),
-          _previewMenuRow('Ελλάδα', selected: false, textColor: textColor),
+          _previewMenuRow(cityDisplayName(city), selected: true, textColor: textColor),
+          _previewMenuRow(AppLocalizations.of(context).greeceWord, selected: false, textColor: textColor),
         ],
       ),
     );

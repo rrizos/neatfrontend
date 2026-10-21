@@ -20,12 +20,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../core/api.dart';
+import '../core/comment_photo.dart';
 import '../core/link_preview.dart';
 import '../core/media_cache.dart';
 import '../core/mentions.dart';
 import '../core/models.dart';
 import '../core/post_card.dart' show decodeAvatarUrl;
 import '../core/report_post_sheet.dart';
+import '../core/sheet_style.dart';
 
 part 'event_widgets.dart';
 part 'demo_events.dart';
@@ -351,9 +353,7 @@ class _EventsPageState extends State<EventsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
@@ -386,44 +386,87 @@ class _EventsPageState extends State<EventsPage> {
     }
   }
 
-  Future<void> _attend(EventItem event) async {
-    final cur = event.isAttending;
+  /// Toggles attendance for the event with id [eventId] and returns the
+  /// resulting (isAttending, attendees) so a caller holding a stale copy of
+  /// the event (the detail sheet, opened once and never rebuilt while the
+  /// user taps around inside it) can sync its own display to what actually
+  /// happened rather than guessing.
+  ///
+  /// Always reads and writes `_events` — never the id's original caller-side
+  /// [EventItem] — because that is the only copy that gets updated on every
+  /// toggle. Deriving "attending or not" from the caller's own object was
+  /// the bug: the sheet is built once with the event as it was when opened,
+  /// so a second tap in the same sheet session always computed the flip
+  /// against that first, frozen snapshot — alternately double-counting and
+  /// skipping the real change, which is exactly how the count went negative.
+  Future<(bool isAttending, int attendees)> _attend(int eventId) async {
+    final current = _events.firstWhere((e) => e.id == eventId);
+    final cur = current.isAttending;
     final next = !cur;
+    final optimisticCount = next ? current.attendees + 1 : current.attendees - 1;
     setState(() {
       _events = _events.map((e) {
-        if (e.id != event.id) return e;
+        if (e.id != eventId) return e;
         return EventItem(
           id: e.id, city: e.city, eventType: e.eventType,
           category: e.category, title: e.title, description: e.description,
           location: e.location, imageUrl: e.imageUrl, creator: e.creator,
           organizer: e.organizer, hasTickets: e.hasTickets,
           ticketsUrl: e.ticketsUrl,
-          attendees: next ? e.attendees + 1 : e.attendees - 1,
+          attendees: optimisticCount,
           isAttending: next,
           date: e.date,
         );
       }).toList();
     });
     // Demo events exist only on this phone; attending them stays here too.
-    if (event.id < 0) return;
-    final res = await http.post(eventAttendEndpoint(event.id), headers: authGetHeaders(widget.token));
+    if (eventId < 0) return (next, optimisticCount);
+    final res = await http.post(eventAttendEndpoint(eventId), headers: authGetHeaders(widget.token));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       setState(() {
         _events = _events.map((e) {
-          if (e.id != event.id) return e;
+          if (e.id != eventId) return e;
           return EventItem(
             id: e.id, city: e.city, eventType: e.eventType,
             category: e.category, title: e.title, description: e.description,
             location: e.location, imageUrl: e.imageUrl, creator: e.creator,
             organizer: e.organizer, hasTickets: e.hasTickets,
             ticketsUrl: e.ticketsUrl,
-            attendees: cur ? e.attendees + 1 : e.attendees - 1,
+            attendees: current.attendees,
             isAttending: cur,
             date: e.date,
           );
         }).toList();
       });
+      return (cur, current.attendees);
     }
+    // The server's own count — attendance_rows.count(), never negative or
+    // guessable — replaces the optimistic one here so any earlier drift
+    // (from before this fix) self-heals the next time someone toggles.
+    try {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final serverEvent = body['event'] as Map<String, dynamic>?;
+      final serverAttendees = serverEvent?['attendees'] as int?;
+      if (serverAttendees != null && serverAttendees != optimisticCount) {
+        setState(() {
+          _events = _events.map((e) {
+            if (e.id != eventId) return e;
+            return EventItem(
+              id: e.id, city: e.city, eventType: e.eventType,
+              category: e.category, title: e.title, description: e.description,
+              location: e.location, imageUrl: e.imageUrl, creator: e.creator,
+              organizer: e.organizer, hasTickets: e.hasTickets,
+              ticketsUrl: e.ticketsUrl,
+              attendees: serverAttendees,
+              isAttending: next,
+              date: e.date,
+            );
+          }).toList();
+        });
+        return (next, serverAttendees);
+      }
+    } catch (_) {}
+    return (next, optimisticCount);
   }
 
   Future<void> _deleteEvent(EventItem event) async {
@@ -446,9 +489,7 @@ class _EventsPageState extends State<EventsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
@@ -503,15 +544,13 @@ class _EventsPageState extends State<EventsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: sheetShape(radius: 24, isLight: isLight),
       builder: (_) => _EventDetailSheet(
         event: event,
         token: widget.token,
         currentUsername: widget.currentUser.username,
         currentUserAvatar: widget.currentUser.avatarUrl,
-        onAttend: () => _attend(event),
+        onAttend: () => _attend(event.id),
         onDelete: () {
           Navigator.of(context).pop();
           _deleteEvent(event);
@@ -678,7 +717,7 @@ class _EventsPageState extends State<EventsPage> {
                 _FilterChip(
                   label: c == 'All'
                       ? l10n.catAll
-                      : '${_styleForCategory(c).emoji} ${_categoryLabel(c, l10n)}',
+                      : _badgeLabel(_styleForCategory(c), _categoryLabel(c, l10n)),
                   selected: _selectedCategory == c,
                   accent: c == 'All' ? null : _styleForCategory(c).color,
                   onTap: () => setState(() => _selectedCategory = c),
@@ -821,16 +860,22 @@ Future<void> _openUrl(String raw) async {
   }
 }
 
-String _formatEventDate(String date) {
+// Reuses event_widgets.dart's own month/weekday tables and _isEnglish(context)
+// (same library via `part of`) rather than a second, Greek-only copy — this
+// function used to ignore the app's language entirely and always rendered
+// Greek month/weekday names, even with English selected.
+String _formatEventDate(BuildContext context, String date) {
   final d = DateTime.tryParse(date);
   if (d == null) return date;
-  const months = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
-  const weekdays = ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ'];
-  final datePart = '${weekdays[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+  final en = _isEnglish(context);
+  final months = en ? _kEnMonthsLong : _kElMonthsBadge;
+  final weekdays = en ? _kEnWeekdaysShort : _kElWeekdaysShort;
+  final monthLabel = en ? months[d.month - 1].substring(0, 3) : months[d.month - 1];
+  final datePart = '${weekdays[d.weekday - 1]}, ${d.day} $monthLabel ${d.year}';
   if (d.hour != 0 || d.minute != 0) {
     final h = d.hour.toString().padLeft(2, '0');
     final m = d.minute.toString().padLeft(2, '0');
-    return '$datePart στις $h:$m';
+    return en ? '$datePart at $h:$m' : '$datePart στις $h:$m';
   }
   return datePart;
 }
@@ -1388,7 +1433,7 @@ class _CreateEventSheetState extends State<_CreateEventSheet> {
                     Text(
                       _date == null
                           ? AppLocalizations.of(context).chooseDate
-                          : _formatEventDate(_date!.toIso8601String().substring(0, 10)),
+                          : _formatEventDate(context, _date!.toIso8601String().substring(0, 10)),
                       style: TextStyle(
                         color: _date == null
                             ? (isLight ? const Color(0xff616161) : const Color(0xff8f8f8f))
@@ -1796,7 +1841,7 @@ class _EditEventSheetState extends State<_EditEventSheet> {
                     Text(
                       _date == null
                           ? AppLocalizations.of(context).chooseDate
-                          : _formatEventDate(_date!.toIso8601String().substring(0, 10)),
+                          : _formatEventDate(context, _date!.toIso8601String().substring(0, 10)),
                       style: TextStyle(
                         color: _date == null
                             ? (isLight ? const Color(0xff616161) : const Color(0xff8f8f8f))
@@ -2047,7 +2092,11 @@ class _EventDetailSheet extends StatefulWidget {
   final String token;
   final String currentUsername;
   final String currentUserAvatar;
-  final VoidCallback onAttend;
+  // Returns the real (isAttending, attendees) once the toggle has gone
+  // through — see _EventsPageState._attend — so this sheet, which is built
+  // once from a snapshot and never rebuilt by the parent while open, shows
+  // the actual result of each tap instead of computing its own guess.
+  final Future<(bool isAttending, int attendees)> Function() onAttend;
   final VoidCallback onDelete;
   final VoidCallback onReport;
   final VoidCallback onEdit;
@@ -2062,12 +2111,17 @@ class _EventDetailSheet extends StatefulWidget {
 class _EventDetailSheetState extends State<_EventDetailSheet> {
   late bool _isAttending = widget.event.isAttending;
   late int _attendees = widget.event.attendees;
+  bool _togglingAttend = false;
 
   List<FeedComment> _comments = [];
   bool _loadingComments = true;
   final _liked = <int, bool>{};
   final _likes = <int, int>{};
   FeedComment? _replyingTo;
+  // When replying to a reply, this holds the top-level comment's id so the
+  // correct parentId reaches the backend (replies are one level deep) —
+  // same as the feed's comment sheet.
+  int? _effectiveParentId;
   String _imageUrl = '';
   String _gifUrl = '';
   bool _sending = false;
@@ -2093,6 +2147,20 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     _commentCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  /// Applies the server-confirmed result of a toggle rather than guessing
+  /// locally — see the Future type on widget.onAttend for why.
+  Future<void> _toggleAttend() async {
+    if (_togglingAttend) return;
+    setState(() => _togglingAttend = true);
+    final (isAttending, attendees) = await widget.onAttend();
+    if (!mounted) return;
+    setState(() {
+      _isAttending = isAttending;
+      _attendees = attendees;
+      _togglingAttend = false;
+    });
   }
 
   void _onScroll() {
@@ -2135,22 +2203,6 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     }
   }
 
-  List<FeedComment> _buildTree(List<FeedComment> flat) {
-    if (flat.any((c) => c.replies.isNotEmpty)) {
-      return flat.where((c) => c.parentId == null).toList();
-    }
-    final map = {for (final c in flat) c.id: c};
-    final roots = <FeedComment>[];
-    for (final c in flat) {
-      if (c.parentId != null && map.containsKey(c.parentId)) {
-        map[c.parentId!]!.replies.add(c);
-      } else {
-        roots.add(c);
-      }
-    }
-    return roots;
-  }
-
   Future<void> _loadComments() async {
     try {
       final res = await http.get(
@@ -2165,8 +2217,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
             : ((body['comments'] ?? body['results']) as List? ?? [])
                 .whereType<Map<String, dynamic>>()
                 .toList();
-        final flat = rawList.map(FeedComment.fromJson).toList();
-        final comments = _buildTree(flat);
+        // Same as the feed's comment sheet: the backend already returns only
+        // top-level comments, each with its own replies nested inside, so
+        // there is no flat-list-to-tree step to do here.
+        final comments = rawList.map(FeedComment.fromJson).toList();
         setState(() { _comments = comments; _loadingComments = false; });
         _seedMaps(comments);
       } else {
@@ -2231,15 +2285,17 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
         headers: authJsonHeaders(widget.token),
         body: jsonEncode({
           'text': text,
-          if (_imageUrl.isNotEmpty) 'imageUrl': _imageUrl,
           if (_gifUrl.isNotEmpty) 'imageUrl': _gifUrl,
-          if (_replyingTo != null) 'parentId': _replyingTo!.id,
+          if (_imageUrl.isNotEmpty) 'imageUrl': _imageUrl,
+          if (_replyingTo != null)
+            'parentId': '${_effectiveParentId ?? _replyingTo!.id}',
+          if (_effectiveParentId != null) 'replyToUsername': _replyingTo!.author,
         }),
       );
       if (!mounted) return;
       if (res.statusCode == 200 || res.statusCode == 201) {
         _commentCtrl.clear();
-        setState(() { _replyingTo = null; _imageUrl = ''; _gifUrl = ''; });
+        setState(() { _replyingTo = null; _effectiveParentId = null; _imageUrl = ''; _gifUrl = ''; });
         await _loadComments();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_scrollCtrl.hasClients) {
@@ -2355,9 +2411,17 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
     );
   }
 
-  Widget _tile(FeedComment c, bool isReply, bool isLight) {
+  Widget _tile(FeedComment c, bool isReply, bool isLight, {int? parentCommentId}) {
     final avatar = _avatarImage(c.avatarUrl);
-    final imgBytes = c.imageUrl.isNotEmpty ? decodeAvatarUrl(c.imageUrl) : null;
+    // Same as the feed's comment tile: a freshly-picked photo is still a
+    // data: URL at this point and decodes to bytes; anything the server has
+    // already stored (an uploaded photo under /media/..., or a GIF's own
+    // giphy.com URL) is a real network image instead. Unconditionally trying
+    // to base64-decode every imageUrl — the previous code here — silently
+    // produced null for both of those and the picture just never rendered.
+    final resolvedImgUrl = c.imageUrl.startsWith('/') ? '$apiBaseUrl${c.imageUrl}' : c.imageUrl;
+    final isNetworkImg = resolvedImgUrl.startsWith('http');
+    final imgBytes = (!isNetworkImg && resolvedImgUrl.isNotEmpty) ? decodeAvatarUrl(resolvedImgUrl) : null;
     final isLiked = _liked[c.id] ?? c.liked;
     final likeCount = _likes[c.id] ?? c.likes;
     DateTime? created;
@@ -2421,6 +2485,27 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                       recognizer: TapGestureRecognizer()
                         ..onTap = () => widget.onOpenUserProfile(c.author),
                     ),
+                    if (c.replyToUsername != null) ...[
+                      TextSpan(
+                        text: '  ▶  ',
+                        style: TextStyle(
+                          color: isLight ? const Color(0xffa0a0a8) : const Color(0xff888888),
+                          fontSize: isReply ? 10 : 11,
+                          height: 1.4,
+                        ),
+                      ),
+                      TextSpan(
+                        text: c.replyToUsername,
+                        style: TextStyle(
+                          color: isLight ? const Color(0xff555555) : const Color(0xffaaaaaa),
+                          fontWeight: FontWeight.w400,
+                          fontSize: isReply ? 13.5 : 15,
+                          height: 1.4,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () => widget.onOpenUserProfile(c.replyToUsername!),
+                      ),
+                    ],
                     if (c.author == widget.event.creator) ...[
                       TextSpan(
                         text: ' · ',
@@ -2474,10 +2559,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                 ],
                 if (imgBytes != null) ...[
                   const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(imgBytes, width: double.infinity, fit: BoxFit.cover),
-                  ),
+                  CommentPhoto(bytes: imgBytes),
+                ] else if (isNetworkImg) ...[
+                  const SizedBox(height: 8),
+                  CommentPhoto(url: resolvedImgUrl),
                 ],
                 const SizedBox(height: 6),
                 Row(children: [
@@ -2491,7 +2576,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                     ),
                   const SizedBox(width: 14),
                   GestureDetector(
-                    onTap: () => setState(() => _replyingTo = c),
+                    onTap: () => setState(() {
+                      _replyingTo = c;
+                      _effectiveParentId = isReply ? parentCommentId : null;
+                    }),
                     child: Text(
                       AppLocalizations.of(context).reply,
                       style: TextStyle(
@@ -2697,9 +2785,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                                 isScrollControlled: true,
                                 useSafeArea: true,
                                 backgroundColor: isLight ? Colors.white : const Color(0xff0a0a0a),
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                                ),
+                                shape: sheetShape(radius: 24, isLight: isLight),
                                 builder: (_) => _FriendsAttendingSheet(
                                   eventId: event.id,
                                   token: widget.token,
@@ -2773,10 +2859,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                           Expanded(
                             child: _isAttending
                                 ? OutlinedButton(
-                                    onPressed: widget.attendEnabled ? () {
-                                      setState(() { _isAttending = false; _attendees--; });
-                                      widget.onAttend();
-                                    } : null,
+                                    onPressed: (widget.attendEnabled && !_togglingAttend) ? _toggleAttend : null,
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: const Color(0xff22c55e),
                                       backgroundColor: const Color(0xff22c55e).withValues(alpha: 0.12),
@@ -2797,10 +2880,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                                     ),
                                   )
                                 : FilledButton(
-                                    onPressed: widget.attendEnabled ? () {
-                                      setState(() { _isAttending = true; _attendees++; });
-                                      widget.onAttend();
-                                    } : null,
+                                    onPressed: (widget.attendEnabled && !_togglingAttend) ? _toggleAttend : null,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: isLight ? Colors.black : Colors.white,
                                       foregroundColor: isLight ? Colors.white : Colors.black,
@@ -2907,7 +2987,7 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                       for (final c in _comments) ...[
                         _tile(c, false, isLight),
                         for (final r in c.replies)
-                          _tile(r, true, isLight),
+                          _tile(r, true, isLight, parentCommentId: c.id),
                         const SizedBox(height: 4),
                       ],
                       const SizedBox(height: 12),
@@ -2929,60 +3009,84 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
             children: [
               Divider(height: 1, color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
               if (previewBytes != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SizedBox(
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.memory(previewBytes, height: 72, fit: BoxFit.cover),
-                        ),
-                        Positioned(
-                          top: 4, right: 4,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _imageUrl = ''),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.memory(
+                              previewBytes,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            top: -8,
+                            right: -8,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _imageUrl = ''),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  color: Colors.black,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close, size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               if (_gifUrl.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SizedBox(
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.network(_gifUrl, height: 72, fit: BoxFit.cover),
-                        ),
-                        Positioned(
-                          top: 4, right: 4,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _gifUrl = ''),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              _gifUrl,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            top: -8,
+                            right: -8,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _gifUrl = ''),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  color: Colors.black,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close, size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -3004,7 +3108,10 @@ class _EventDetailSheetState extends State<_EventDetailSheet> {
                         ),
                       ),
                       GestureDetector(
-                        onTap: () => setState(() => _replyingTo = null),
+                        onTap: () => setState(() {
+                          _replyingTo = null;
+                          _effectiveParentId = null;
+                        }),
                         child: Icon(Icons.close, size: 16,
                             color: isLight ? const Color(0xff536471) : const Color(0xff71767b)),
                       ),

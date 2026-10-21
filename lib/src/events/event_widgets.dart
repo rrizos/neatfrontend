@@ -96,8 +96,14 @@ String _caps(String text) {
 // ── Categories ───────────────────────────────────────────────────────────────
 
 class _CategoryStyle {
-  const _CategoryStyle(this.emoji, this.color);
-  final String emoji;
+  const _CategoryStyle.emoji(this.emoji, this.color) : icon = null;
+  const _CategoryStyle.icon(this.icon, this.color) : emoji = null;
+  final String? emoji;
+  // Only the true fallback (no category, not even community) uses an icon
+  // rather than an emoji — see _EventThumb. A calendar glyph reads as "no
+  // picture yet" the way a pin or a sparkle doesn't, and unlike an emoji it
+  // doesn't invite the reader to wonder what the symbol was meant to mean.
+  final IconData? icon;
   final Color color;
 }
 
@@ -106,18 +112,26 @@ _CategoryStyle _styleFor(EventItem e) =>
 
 _CategoryStyle _styleForCategory(String category, {bool community = false}) =>
     switch (category) {
-      'Music Concert' => const _CategoryStyle('🎵', Color(0xff8b5cf6)),
-      'Live Concert' => const _CategoryStyle('🎸', Color(0xffec4899)),
-      'Sports' => const _CategoryStyle('⚽', Color(0xff10b981)),
-      'Art & Culture' => const _CategoryStyle('🎭', Color(0xfff59e0b)),
-      'Food & Drinks' => const _CategoryStyle('🍷', Color(0xffef4444)),
-      'Tech' => const _CategoryStyle('💻', Color(0xff3b82f6)),
-      'Comedy' => const _CategoryStyle('😂', Color(0xfff97316)),
-      'Networking' => const _CategoryStyle('🤝', Color(0xff14b8a6)),
+      'Music Concert' => const _CategoryStyle.emoji('🎵', Color(0xff8b5cf6)),
+      'Live Concert' => const _CategoryStyle.emoji('🎸', Color(0xffec4899)),
+      'Sports' => const _CategoryStyle.emoji('⚽', Color(0xff10b981)),
+      'Art & Culture' => const _CategoryStyle.emoji('🎭', Color(0xfff59e0b)),
+      'Food & Drinks' => const _CategoryStyle.emoji('🍷', Color(0xffef4444)),
+      'Tech' => const _CategoryStyle.emoji('💻', Color(0xff3b82f6)),
+      'Comedy' => const _CategoryStyle.emoji('😂', Color(0xfff97316)),
+      'Networking' => const _CategoryStyle.emoji('🤝', Color(0xff14b8a6)),
       _ => community
-          ? const _CategoryStyle('✨', Color(0xff4ea3ff))
-          : const _CategoryStyle('📍', Color(0xff4ea3ff)),
+          ? const _CategoryStyle.emoji('✨', Color(0xff4ea3ff))
+          : const _CategoryStyle.icon(Icons.calendar_today_outlined, Color(0xff64748b)),
     };
+
+/// "🎵 Music Concert", or just "Music Concert" when [style] has no emoji —
+/// the true fallback style carries an [IconData] instead (see _CategoryStyle
+/// and _EventThumb), which can't be spliced into a plain Text string, so
+/// these inline badges drop the glyph entirely rather than interpolating a
+/// null straight into the label.
+String _badgeLabel(_CategoryStyle style, String label) =>
+    style.emoji != null ? '${style.emoji} $label' : label;
 
 String _categoryText(BuildContext context, EventItem e) {
   final l10n = AppLocalizations.of(context);
@@ -150,7 +164,9 @@ class _EventThumb extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Text(style.emoji, style: TextStyle(fontSize: emojiSize)),
+        child: style.icon != null
+            ? Icon(style.icon, size: emojiSize, color: Colors.white.withValues(alpha: 0.9))
+            : Text(style.emoji!, style: TextStyle(fontSize: emojiSize)),
       ),
     );
     if (event.imageUrl.isEmpty) return placeholder;
@@ -228,7 +244,7 @@ class _CategoryTag extends StatelessWidget {
         border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
       ),
       child: Text(
-        '${style.emoji}  ${_categoryText(context, event)}',
+        _badgeLabel(style, _categoryText(context, event)),
         style: const TextStyle(
           color: Colors.white,
           fontSize: 12,
@@ -610,7 +626,7 @@ class _EventRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${style.emoji} ${_caps(_categoryText(context, event))}',
+                      _badgeLabel(style, _caps(_categoryText(context, event))),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
