@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import 'core/avatar_store.dart';
 import 'core/ambassador_attribution.dart';
 import 'core/invite_attribution.dart';
+import 'core/locale_state.dart';
 import 'auth/auth_gate.dart';
 import 'core/neat_loader.dart';
 
@@ -26,9 +27,14 @@ class NeatApp extends StatefulWidget {
   // Settings. The chosen locale is persisted and restored on launch, and the
   // notifier lets Settings flip the whole app without threading a callback
   // through every screen.
+  //
+  // Backed by locale_state.dart's [appLocale] rather than owning the
+  // ValueNotifier here, so plain Dart code with no BuildContext to spare
+  // (api.dart's error formatters, messages_page.dart's time/preview
+  // helpers) can read the active language too, without importing this file
+  // and risking a cycle back through auth_gate.dart's screen tree.
   static const _localeKey = 'neat_locale';
-  static final ValueNotifier<Locale> localeNotifier =
-      ValueNotifier<Locale>(const Locale('el'));
+  static final ValueNotifier<Locale> localeNotifier = appLocale;
 
   static Future<void> setLocale(Locale locale) async {
     localeNotifier.value = locale;

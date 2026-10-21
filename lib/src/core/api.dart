@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import 'locale_state.dart';
+
 // The domain, not the bare IP it used to be.
 //
 // Talking to an IP meant a self-signed certificate and a pinned fingerprint
@@ -356,8 +358,9 @@ Map<String, String> authGetHeaders(String token) => {
   'Authorization': 'Token $token',
 };
 
-const _kNoConnection =
-    'Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
+String get _kNoConnection => isEnglishLocale
+    ? 'No internet connection. Check your connection and try again.'
+    : 'Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
 
 // Transport failures, matched by text so this works on every platform (dart:io
 // types aren't available on web, so we can't type-check SocketException here).
@@ -386,12 +389,13 @@ bool _looksLikeNetworkFailure(String text) {
 /// Removes anything that would expose infrastructure — the API host/IP, a
 /// `uri=...` tail, or a bare address — from a message before it reaches a user.
 String _scrubEndpoints(String message) {
+  final placeholder = isEnglishLocale ? 'the server' : 'τον διακομιστή';
   var out = message;
-  if (apiBaseUrl.isNotEmpty) out = out.replaceAll(apiBaseUrl, 'τον διακομιστή');
+  if (apiBaseUrl.isNotEmpty) out = out.replaceAll(apiBaseUrl, placeholder);
   out = out.replaceAll(RegExp(r',?\s*uri=\S+'), '');
-  out = out.replaceAll(RegExp(r'https?://\S+'), 'τον διακομιστή');
+  out = out.replaceAll(RegExp(r'https?://\S+'), placeholder);
   // Bare IPv4, with or without a port.
-  out = out.replaceAll(RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'), 'τον διακομιστή');
+  out = out.replaceAll(RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b'), placeholder);
   return out.trim();
 }
 
@@ -406,10 +410,14 @@ String friendlyError(Object error) {
   final raw = error.toString();
   if (_looksLikeNetworkFailure(raw)) return _kNoConnection;
   if (raw.toLowerCase().contains('timeoutexception')) {
-    return 'Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.';
+    return isEnglishLocale
+        ? 'Connection timed out. Try again.'
+        : 'Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.';
   }
   final message = _scrubEndpoints(raw.replaceFirst('Exception: ', ''));
-  if (message.isEmpty) return 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
+  if (message.isEmpty) {
+    return isEnglishLocale ? 'Something went wrong. Try again.' : 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
+  }
   return message;
 }
 
@@ -418,8 +426,11 @@ String friendlyHttpError(http.Response response) {
   try {
     final decoded = jsonDecode(body);
     if (decoded is Map<String, dynamic>) {
-      return decoded['error']?.toString() ?? 'Το αίτημα απέτυχε';
+      return decoded['error']?.toString() ??
+          (isEnglishLocale ? 'The request failed' : 'Το αίτημα απέτυχε');
     }
   } catch (_) {}
-  return 'Το αίτημα απέτυχε (${response.statusCode})';
+  return isEnglishLocale
+      ? 'The request failed (${response.statusCode})'
+      : 'Το αίτημα απέτυχε (${response.statusCode})';
 }

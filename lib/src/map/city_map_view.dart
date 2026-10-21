@@ -13,7 +13,9 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../core/api.dart';
+import '../core/city_names.dart';
 import '../core/invite_sheet.dart';
+import '../core/locale_state.dart';
 import '../core/locked_cities.dart';
 import '../core/media_cache.dart';
 import '../core/neat_loader.dart';
@@ -1684,9 +1686,9 @@ class _LockedCityCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'άτομα',
-                          style: TextStyle(color: Color(0xff999999), fontSize: 14),
+                        Text(
+                          AppLocalizations.of(context).peopleWord,
+                          style: const TextStyle(color: Color(0xff999999), fontSize: 14),
                         ),
                       ],
                     ),
@@ -1703,8 +1705,7 @@ class _LockedCityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Η πόλη ξεκλειδώνει μόλις φτάσουμε τους $threshold χρήστες. '
-                      'Στο μεταξύ μπορείς να δεις το feed ολόκληρης της Ελλάδας ή να καλέσεις φίλους από την πόλη σου!',
+                      AppLocalizations.of(context).lockExplainerBody(threshold),
                       style: const TextStyle(
                         color: Color(0xff999999),
                         fontSize: 13,
@@ -1734,7 +1735,7 @@ class _LockedCityCard extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          'Συνδέσου ως $demonym',
+                          isEnglishLocale ? 'Join as a local' : 'Συνδέσου ως $demonym',
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -1765,9 +1766,9 @@ class _LockedCityCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(30),
                           ),
                         ),
-                        child: const Text(
-                          'Πρόσκλεσε φίλους',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        child: Text(
+                          AppLocalizations.of(context).inviteFriendsButton,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -1872,12 +1873,12 @@ class _CityCard extends StatelessWidget {
               ),
               // Description text — sign-up only
               if (isSignUp)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(22, 18, 22, 0),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                   child: Text(
-                    'Επιλέξτε προσεκτικά την πόλη σας! Μπορείτε να αλλάξετε πόλη μετά από 1 μήνα.',
+                    AppLocalizations.of(context).citySignupTip,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       height: 1.5,
@@ -1902,11 +1903,17 @@ class _CityCard extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        isEditProfile
-                            ? 'Μετακόμισε ${cityLocative(city.name)}'
-                            : isSignUp
-                                ? 'Συνδέσου ${city.name}'
-                                : 'Παρακολούθησε ${city.name}',
+                        isEnglishLocale
+                            ? (isEditProfile
+                                ? 'Move to ${cityDisplayName(city.name)}'
+                                : isSignUp
+                                    ? 'Join ${cityDisplayName(city.name)}'
+                                    : 'Follow ${cityDisplayName(city.name)}')
+                            : (isEditProfile
+                                ? 'Μετακόμισε ${cityLocative(city.name)}'
+                                : isSignUp
+                                    ? 'Συνδέσου ${city.name}'
+                                    : 'Παρακολούθησε ${city.name}'),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         style: const TextStyle(

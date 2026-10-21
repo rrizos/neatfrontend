@@ -1447,7 +1447,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get tapToRemoveReaction => 'Πατήστε για αφαίρεση';
 
   @override
-  String get addBio => 'Προσθέσε bio';
+  String get addBio => 'Προσθέστε βιογραφικό';
 
   @override
   String joiningCity(String city) {
@@ -1686,4 +1686,254 @@ class AppLocalizationsEl extends AppLocalizations {
   String eventsCommentsCount(int count) {
     return 'Σχόλια ($count)';
   }
+
+  @override
+  String get profileCityPostsLabel => 'Δημοσιεύσεις πόλης';
+
+  @override
+  String get profileGreecePostsLabel => 'Δημοσιεύσεις Ελλάδας';
+
+  @override
+  String get profileNoGreecePosts => 'Δεν υπάρχουν δημοσιεύσεις στην Ελλάδα';
+
+  @override
+  String get profileCityLikesLabel => 'Likes πόλης';
+
+  @override
+  String get profileGreeceLikesLabel => 'Likes Ελλάδας';
+
+  @override
+  String get profileCitySavedLabel => 'Αποθηκευμένα πόλης';
+
+  @override
+  String get profileGreeceSavedLabel => 'Αποθηκευμένα Ελλάδας';
+
+  @override
+  String get greeceWord => 'Ελλάδα';
+
+  @override
+  String get composerHintGreece => 'Δημοσιεύετε στην Ελλάδα';
+
+  @override
+  String get composerPlaceholder => 'Δημοσιεύστε ενα neet...';
+
+  @override
+  String get viralDaily => 'Ημερήσιο';
+
+  @override
+  String get viralWeekly => 'Εβδομαδιαίο';
+
+  @override
+  String get viralMonthly => 'Μηνιαίο';
+
+  @override
+  String get replaceAttachmentTitle => 'Αντικατάσταση;';
+
+  @override
+  String get replaceAttachmentBody =>
+      'Η νέα επιλογή θα αντικαταστήσει αυτό που έχεις ήδη επισυνάψει.';
+
+  @override
+  String get replaceAttachmentConfirm => 'Αντικατάσταση';
+
+  @override
+  String get copiedCheckmark => '✓  Αντιγράφηκε';
+
+  @override
+  String get copyInviteLinkWithLabel => 'Αντιγραφή link πρόσκλησης';
+
+  @override
+  String get copyInviteLinkPlain => 'Αντιγραφή link';
+
+  @override
+  String get lockedFeedSeeHow => 'Δες πώς λειτουργεί';
+
+  @override
+  String get lockedFeedUntilThenGreece =>
+      'Μέχρι τότε βλέπεις το feed της Ελλάδας.';
+
+  @override
+  String get greeceFeedPromoTitle => 'Feed Ελλάδας';
+
+  @override
+  String get greeceFeedPromoBody =>
+      'Posts από χρήστες σε όλη την Ελλάδα, σε ένα feed.';
+
+  @override
+  String get greeceFeedPromoTryNow => 'Δοκίμασέ το';
+
+  @override
+  String get greeceFeedPromoLater => 'Αργότερα';
+
+  @override
+  String get followingTab => 'Ακολουθείτε';
+
+  @override
+  String get invitePasteHint =>
+      'Επικόλλησέ το σε WhatsApp, Instagram ή όπου κάνετε παρέα.';
+
+  @override
+  String get inviteUntilThenGreeceOpen =>
+      'Μέχρι τότε δεν περιμένεις: το feed της Ελλάδας είναι ήδη ανοιχτό για σένα.';
+
+  @override
+  String get peopleWord => 'άτομα';
+
+  @override
+  String get inviteFriendsButton => 'Πρόσκλεσε φίλους';
+
+  @override
+  String get citySignupTip =>
+      'Επιλέξτε προσεκτικά την πόλη σας! Μπορείτε να αλλάξετε πόλη μετά από 1 μήνα.';
+
+  @override
+  String lockedFeedMemberCount(int count, int threshold) {
+    return '$count από $threshold άτομα';
+  }
+
+  @override
+  String lockExplainerBody(int threshold) {
+    return 'Η πόλη ξεκλειδώνει μόλις φτάσουμε τους $threshold χρήστες. Στο μεταξύ μπορείς να δεις το feed ολόκληρης της Ελλάδας ή να καλέσεις φίλους από την πόλη σου!';
+  }
+
+  @override
+  String get tapToStartChat => 'Πάτησε για να ξεκινήσεις συνομιλία';
+
+  @override
+  String get sentAPostYou => 'Έστειλες μια δημοσίευση';
+
+  @override
+  String get sentAPostThem => 'Έστειλε μια δημοσίευση';
+
+  @override
+  String get sentAPhotoYou => 'Έστειλες μια φωτογραφία';
+
+  @override
+  String get sentAPhotoThem => 'Έστειλε μια φωτογραφία';
+
+  @override
+  String get sentAGifYou => 'Έστειλες ένα GIF';
+
+  @override
+  String get sentAGifThem => 'Έστειλε ένα GIF';
+
+  @override
+  String get sentVoiceYou => 'Έστειλες ένα ηχητικό μήνυμα';
+
+  @override
+  String get sentVoiceThem => 'Έστειλε ένα ηχητικό μήνυμα';
+
+  @override
+  String get repliedYou => 'Απάντησες';
+
+  @override
+  String get repliedThem => 'Απάντησε';
+
+  @override
+  String youPrefix(String msg) {
+    return 'Εσύ: $msg';
+  }
+
+  @override
+  String get sentLabel => 'Στάλθηκε';
+
+  @override
+  String get typingLabel => 'Πληκτρολογεί...';
+
+  @override
+  String get timeNowShort => 'τώρα';
+
+  @override
+  String timeMinutesShortSuffix(int n) {
+    return '$nλ';
+  }
+
+  @override
+  String timeHoursShortSuffix(int n) {
+    return '$nω';
+  }
+
+  @override
+  String timeDaysShortSuffix(int n) {
+    return '$nη';
+  }
+
+  @override
+  String get activeNowLabel => 'Ενεργός/ή τώρα';
+
+  @override
+  String activeMinutesAgo(int n) {
+    return 'Ενεργός/ή πριν $nλ';
+  }
+
+  @override
+  String activeHoursAgo(int n) {
+    return 'Ενεργός/ή πριν $nω';
+  }
+
+  @override
+  String activeDaysAgo(int n) {
+    return 'Ενεργός/ή πριν $nη';
+  }
+
+  @override
+  String newMessagesCount(int count, String time) {
+    return '$count νέα μηνύματα · $time';
+  }
+
+  @override
+  String get noConnectionError =>
+      'Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
+
+  @override
+  String get connectionTimeoutError =>
+      'Έληξε ο χρόνος σύνδεσης. Δοκίμασε ξανά.';
+
+  @override
+  String get somethingWentWrongRetry => 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
+
+  @override
+  String get requestFailedGeneric => 'Το αίτημα απέτυχε';
+
+  @override
+  String requestFailedWithCode(int code) {
+    return 'Το αίτημα απέτυχε ($code)';
+  }
+
+  @override
+  String get notifChannelActivityName => 'Δραστηριότητα';
+
+  @override
+  String get notifChannelActivityDesc =>
+      'Μου αρέσει, ακόλουθοι, σχόλια και άλλη δραστηριότητα';
+
+  @override
+  String get notifChannelMessagesName => 'Μηνύματα';
+
+  @override
+  String get notifChannelMessagesDesc => 'Νέα προσωπικά μηνύματα';
+
+  @override
+  String get savedLabel => 'Αποθηκεύτηκε';
+
+  @override
+  String get saveLabel => 'Αποθήκευση';
+
+  @override
+  String get saveFailedLabel => 'Αποτυχία αποθήκευσης';
+
+  @override
+  String get conversationBlockedBanner => 'Ο χρήστης αποκλείστηκε';
+
+  @override
+  String get messageInputHint => 'Μήνυμα...';
+
+  @override
+  String get voiceDownloadFailed => 'Το ηχητικό δεν κατέβηκε';
+
+  @override
+  String get voicePlaybackFailed => 'Το ηχητικό δεν παίζει';
+
+  @override
+  String get voiceStartFailed => 'Το ηχητικό δεν ξεκίνησε';
 }

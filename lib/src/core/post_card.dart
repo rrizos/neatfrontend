@@ -925,13 +925,13 @@ class _FullscreenMediaViewerState extends State<_FullscreenMediaViewer> {
       }
       if (ctx.mounted) {
         ScaffoldMessenger.of(ctx).showSnackBar(
-          const SnackBar(content: Text('Αποθηκεύτηκε'), duration: Duration(seconds: 2)),
+          SnackBar(content: Text(AppLocalizations.of(ctx).savedLabel), duration: const Duration(seconds: 2)),
         );
       }
     } catch (_) {
       if (ctx.mounted) {
         ScaffoldMessenger.of(ctx).showSnackBar(
-          const SnackBar(content: Text('Αποτυχία αποθήκευσης'), duration: Duration(seconds: 2)),
+          SnackBar(content: Text(AppLocalizations.of(ctx).saveFailedLabel), duration: const Duration(seconds: 2)),
         );
       }
     }

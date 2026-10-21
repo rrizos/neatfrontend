@@ -1673,4 +1673,253 @@ class AppLocalizationsEn extends AppLocalizations {
   String eventsCommentsCount(int count) {
     return 'Comments ($count)';
   }
+
+  @override
+  String get profileCityPostsLabel => 'City posts';
+
+  @override
+  String get profileGreecePostsLabel => 'Greece posts';
+
+  @override
+  String get profileNoGreecePosts => 'No posts from Greece yet';
+
+  @override
+  String get profileCityLikesLabel => 'City likes';
+
+  @override
+  String get profileGreeceLikesLabel => 'Greece likes';
+
+  @override
+  String get profileCitySavedLabel => 'City saved';
+
+  @override
+  String get profileGreeceSavedLabel => 'Greece saved';
+
+  @override
+  String get greeceWord => 'Greece';
+
+  @override
+  String get composerHintGreece => 'Posting to Greece';
+
+  @override
+  String get composerPlaceholder => 'Share a neat...';
+
+  @override
+  String get viralDaily => 'Daily';
+
+  @override
+  String get viralWeekly => 'Weekly';
+
+  @override
+  String get viralMonthly => 'Monthly';
+
+  @override
+  String get replaceAttachmentTitle => 'Replace?';
+
+  @override
+  String get replaceAttachmentBody =>
+      'The new selection will replace what you already attached.';
+
+  @override
+  String get replaceAttachmentConfirm => 'Replace';
+
+  @override
+  String get copiedCheckmark => '✓  Copied';
+
+  @override
+  String get copyInviteLinkWithLabel => 'Copy invite link';
+
+  @override
+  String get copyInviteLinkPlain => 'Copy link';
+
+  @override
+  String get lockedFeedSeeHow => 'See how it works';
+
+  @override
+  String get lockedFeedUntilThenGreece =>
+      'Until then you\'ll see the Greece feed.';
+
+  @override
+  String get greeceFeedPromoTitle => 'Greece Feed';
+
+  @override
+  String get greeceFeedPromoBody =>
+      'Posts from users across Greece, in one feed.';
+
+  @override
+  String get greeceFeedPromoTryNow => 'Try it';
+
+  @override
+  String get greeceFeedPromoLater => 'Later';
+
+  @override
+  String get followingTab => 'Following';
+
+  @override
+  String get invitePasteHint =>
+      'Paste it into WhatsApp, Instagram, or wherever you hang out.';
+
+  @override
+  String get inviteUntilThenGreeceOpen =>
+      'No need to wait: the Greece feed is already open for you.';
+
+  @override
+  String get peopleWord => 'people';
+
+  @override
+  String get inviteFriendsButton => 'Invite friends';
+
+  @override
+  String get citySignupTip =>
+      'Choose your city carefully! You can change city after 1 month.';
+
+  @override
+  String lockedFeedMemberCount(int count, int threshold) {
+    return '$count of $threshold people';
+  }
+
+  @override
+  String lockExplainerBody(int threshold) {
+    return 'The city unlocks once we reach $threshold members. In the meantime you can browse the whole Greece feed or invite friends from your city!';
+  }
+
+  @override
+  String get tapToStartChat => 'Tap to start a conversation';
+
+  @override
+  String get sentAPostYou => 'You sent a post';
+
+  @override
+  String get sentAPostThem => 'Sent a post';
+
+  @override
+  String get sentAPhotoYou => 'You sent a photo';
+
+  @override
+  String get sentAPhotoThem => 'Sent a photo';
+
+  @override
+  String get sentAGifYou => 'You sent a GIF';
+
+  @override
+  String get sentAGifThem => 'Sent a GIF';
+
+  @override
+  String get sentVoiceYou => 'You sent a voice message';
+
+  @override
+  String get sentVoiceThem => 'Sent a voice message';
+
+  @override
+  String get repliedYou => 'You replied';
+
+  @override
+  String get repliedThem => 'Replied';
+
+  @override
+  String youPrefix(String msg) {
+    return 'You: $msg';
+  }
+
+  @override
+  String get sentLabel => 'Sent';
+
+  @override
+  String get typingLabel => 'Typing...';
+
+  @override
+  String get timeNowShort => 'now';
+
+  @override
+  String timeMinutesShortSuffix(int n) {
+    return '${n}m';
+  }
+
+  @override
+  String timeHoursShortSuffix(int n) {
+    return '${n}h';
+  }
+
+  @override
+  String timeDaysShortSuffix(int n) {
+    return '${n}d';
+  }
+
+  @override
+  String get activeNowLabel => 'Active now';
+
+  @override
+  String activeMinutesAgo(int n) {
+    return 'Active ${n}m ago';
+  }
+
+  @override
+  String activeHoursAgo(int n) {
+    return 'Active ${n}h ago';
+  }
+
+  @override
+  String activeDaysAgo(int n) {
+    return 'Active ${n}d ago';
+  }
+
+  @override
+  String newMessagesCount(int count, String time) {
+    return '$count new messages · $time';
+  }
+
+  @override
+  String get noConnectionError =>
+      'No internet connection. Check your connection and try again.';
+
+  @override
+  String get connectionTimeoutError => 'Connection timed out. Try again.';
+
+  @override
+  String get somethingWentWrongRetry => 'Something went wrong. Try again.';
+
+  @override
+  String get requestFailedGeneric => 'The request failed';
+
+  @override
+  String requestFailedWithCode(int code) {
+    return 'The request failed ($code)';
+  }
+
+  @override
+  String get notifChannelActivityName => 'Activity';
+
+  @override
+  String get notifChannelActivityDesc =>
+      'Likes, followers, comments and other activity';
+
+  @override
+  String get notifChannelMessagesName => 'Messages';
+
+  @override
+  String get notifChannelMessagesDesc => 'New direct messages';
+
+  @override
+  String get savedLabel => 'Saved';
+
+  @override
+  String get saveLabel => 'Save';
+
+  @override
+  String get saveFailedLabel => 'Save failed';
+
+  @override
+  String get conversationBlockedBanner => 'User blocked';
+
+  @override
+  String get messageInputHint => 'Message...';
+
+  @override
+  String get voiceDownloadFailed => 'Voice message didn\'t download';
+
+  @override
+  String get voicePlaybackFailed => 'Voice message won\'t play';
+
+  @override
+  String get voiceStartFailed => 'Voice message didn\'t start';
 }

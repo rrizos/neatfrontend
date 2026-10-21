@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'api.dart';
+import 'city_names.dart';
 import 'http_client.dart' as http;
+import 'locale_state.dart';
 import 'locked_cities.dart'
     show cityAccusative, cityGenitive, cityLocative, citySlug;
 
@@ -193,7 +196,9 @@ class _InviteSheetState extends State<_InviteSheet> {
                 children: [
                   // ── Headline ──────────────────────────────────────────────
                   Text(
-                    'Φέρε την παρέα σου ${cityLocative(widget.city)}',
+                    isEnglishLocale
+                        ? 'Bring your friends to ${cityDisplayName(widget.city)}'
+                        : 'Φέρε την παρέα σου ${cityLocative(widget.city)}',
                     style: TextStyle(
                       color: ink,
                       fontSize: 26,
@@ -204,13 +209,20 @@ class _InviteSheetState extends State<_InviteSheet> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    countable
-                        ? 'Μένουν $remaining άτομα για να ανοίξει το feed '
-                            '${cityGenitive(widget.city)}. Κάθε άτομο που μπαίνει '
-                            'από το link σου μετράει.'
-                        : 'Το feed ${cityGenitive(widget.city)} ανοίγει μόλις '
-                            'μαζευτεί η παρέα — και κάθε άτομο που μπαίνει από το '
-                            'link σου το φέρνει πιο κοντά.',
+                    isEnglishLocale
+                        ? (countable
+                            ? '$remaining more people and the ${cityDisplayName(widget.city)} feed '
+                                'opens. Every person who joins through your link counts.'
+                            : 'The ${cityDisplayName(widget.city)} feed opens as soon as enough '
+                                'people join — and everyone who comes through your link brings it '
+                                'closer.')
+                        : (countable
+                            ? 'Μένουν $remaining άτομα για να ανοίξει το feed '
+                                '${cityGenitive(widget.city)}. Κάθε άτομο που μπαίνει '
+                                'από το link σου μετράει.'
+                            : 'Το feed ${cityGenitive(widget.city)} ανοίγει μόλις '
+                                'μαζευτεί η παρέα — και κάθε άτομο που μπαίνει από το '
+                                'link σου το φέρνει πιο κοντά.'),
                     style: TextStyle(color: muted, fontSize: 15, height: 1.5),
                   ),
 
@@ -228,7 +240,7 @@ class _InviteSheetState extends State<_InviteSheet> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${widget.memberCount} από ${widget.threshold} άτομα',
+                      AppLocalizations.of(context).lockedFeedMemberCount(widget.memberCount, widget.threshold),
                       style: TextStyle(
                         color: muted,
                         fontSize: 13,
@@ -239,8 +251,11 @@ class _InviteSheetState extends State<_InviteSheet> {
 
                   const SizedBox(height: 16),
                   Text(
-                    'Στείλ’ το σε λίγους φίλους από ${cityAccusative(widget.city)} '
-                    'και μόλις ανοίξει, θα είστε ήδη όλοι μέσα.',
+                    isEnglishLocale
+                        ? 'Send it to a few friends from ${cityDisplayName(widget.city)}, and '
+                            "once it opens, you'll all already be in."
+                        : 'Στείλ’ το σε λίγους φίλους από ${cityAccusative(widget.city)} '
+                            'και μόλις ανοίξει, θα είστε ήδη όλοι μέσα.',
                     style: TextStyle(color: muted, fontSize: 15, height: 1.5),
                   ),
 
@@ -263,8 +278,7 @@ class _InviteSheetState extends State<_InviteSheet> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Μέχρι τότε δεν περιμένεις: το feed της Ελλάδας '
-                            'είναι ήδη ανοιχτό για σένα.',
+                            AppLocalizations.of(context).inviteUntilThenGreeceOpen,
                             style: TextStyle(
                               color: muted,
                               fontSize: 13.5,
@@ -315,7 +329,9 @@ class _InviteSheetState extends State<_InviteSheet> {
                         ),
                       ),
                       child: Text(
-                        _copied ? '✓  Αντιγράφηκε' : 'Αντιγραφή link',
+                        _copied
+                            ? AppLocalizations.of(context).copiedCheckmark
+                            : AppLocalizations.of(context).copyInviteLinkPlain,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15.5,
@@ -327,7 +343,7 @@ class _InviteSheetState extends State<_InviteSheet> {
                   const SizedBox(height: 12),
                   Center(
                     child: Text(
-                      'Επικόλλησέ το σε WhatsApp, Instagram ή όπου κάνετε παρέα.',
+                      AppLocalizations.of(context).invitePasteHint,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: muted, fontSize: 12.5, height: 1.4),
                     ),
