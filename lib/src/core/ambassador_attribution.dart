@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:android_play_install_referrer/android_play_install_referrer.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -47,45 +46,44 @@ class AmbassadorAttribution {
   /// Looks for a token the installation itself carried in, once, at startup.
   ///
   /// This exists because the tap that the token design assumed — following the
-  /// link again after installing — is a tap nobody makes. Two ways around it,
-  /// and neither is available on both platforms:
+  /// link again after installing — is a tap nobody makes.
   ///
-  /// * **Android** has the Play install referrer: whatever was appended to the
-  ///   store URL is handed to the app on first launch. Exact, invisible, and
-  ///   requires nothing of the reader.
-  /// * **iOS** has no install referrer at all, so the download button leaves
-  ///   the token on the pasteboard and this reads it back. iOS 16+ shows a
-  ///   paste prompt, which is why it happens exactly once.
+  /// **Android** has the Play install referrer: whatever was appended to the
+  /// store URL is handed to the app on first launch. Exact, invisible, and
+  /// requires nothing of the reader.
   ///
-  /// Whatever neither finds, the server may still match by address and time —
-  /// but that arrives flagged for review rather than counted. See
-  /// ambassadors/matching.py.
+  /// **iOS** has no install referrer at all. The pasteboard handoff that would
+  /// cover it is deliberately not done here — iOS 16+ puts up a system "Allow
+  /// Paste?" dialog the moment the app reads clipboard content it did not put
+  /// there itself, naming whatever app last touched the clipboard (Safari, or
+  /// — on the simulator — CoreSimulatorBridge). That is a strange thing for a
+  /// brand-new install's first screen to ask a real person, so an iOS
+  /// ambassador install instead relies entirely on the server's match by
+  /// address and time — weaker, and flagged for review rather than counted
+  /// automatically, but with nothing for the person installing to see or
+  /// approve. See ambassadors/matching.py.
   static Future<void> bootstrapFromInstall() async {
     if (kIsWeb) return;
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_checkedKey) == true) return;
     // Marked before the work, not after: a crash mid-read must not turn into a
-    // paste prompt on every launch forever.
+    // repeated check on every launch forever.
     await prefs.setBool(_checkedKey, true);
 
     // A link followed into the app already stored something stronger.
     if ((prefs.getString(_tokenKey) ?? '').isNotEmpty) return;
 
+    // Android only — see the class doc for why iOS has no equivalent here.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
     String raw = '';
-    String method = '';
+    const method = 'referrer';
     try {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final details = await AndroidPlayInstallReferrer.installReferrer;
-        raw = details.installReferrer ?? '';
-        method = 'referrer';
-      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-        final data = await Clipboard.getData(Clipboard.kTextPlain);
-        raw = data?.text ?? '';
-        method = 'clipboard';
-      }
+      final details = await AndroidPlayInstallReferrer.installReferrer;
+      raw = details.installReferrer ?? '';
     } catch (_) {
-      // No referrer, no permission, no clipboard. The server's own match by
-      // address is the last resort, and it needs nothing from here.
+      // No referrer, no permission. The server's own match by address is the
+      // last resort, and it needs nothing from here.
       return;
     }
 
@@ -101,8 +99,8 @@ class AmbassadorAttribution {
     await prefs.setInt(_whenKey, DateTime.now().millisecondsSinceEpoch);
   }
 
-  /// Pulls `<prefix><token>` out of a referrer string or a clipboard, either
-  /// of which may carry anything at all around it.
+  /// Pulls `<prefix><token>` out of a referrer string, which may carry
+  /// anything else at all around it.
   static String _extract(String raw, String prefix) {
     final match =
         RegExp('${RegExp.escape(prefix)}([A-Za-z0-9_-]+)').firstMatch(raw);
