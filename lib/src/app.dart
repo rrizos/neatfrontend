@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import 'core/avatar_store.dart';
 import 'core/ambassador_attribution.dart';
 import 'core/invite_attribution.dart';
+import 'core/locale_detect.dart';
 import 'core/locale_state.dart';
 import 'auth/auth_gate.dart';
 import 'core/neat_loader.dart';
@@ -23,7 +24,8 @@ class NeatApp extends StatefulWidget {
   /// [_HomePageState] listens and navigates to the author's profile.
   static final ValueNotifier<int?> pendingDeepLinkPost = ValueNotifier<int?>(null);
 
-  // The app's active language. Defaults to Greek; the user can switch it from
+  // The app's active language. A new install starts in Greek in Greece and
+  // English elsewhere (locale_detect.dart); the user can switch it from
   // Settings. The chosen locale is persisted and restored on launch, and the
   // notifier lets Settings flip the whole app without threading a callback
   // through every screen.
@@ -170,6 +172,12 @@ class _NeatAppState extends State<NeatApp> {
     final localeCode = prefs.getString(NeatApp._localeKey);
     if (localeCode != null && localeCode.isNotEmpty) {
       NeatApp.localeNotifier.value = Locale(localeCode);
+    } else if (prefs.getBool('neat_installed') != true) {
+      // A brand-new install (auth_gate sets `neat_installed` right after
+      // this): start in the language for where the user is, as neatapp.gr
+      // does. Saved, so it never flips when they travel; Settings still
+      // changes it. Existing installs keep the Greek they already have.
+      await NeatApp.setLocale(await detectInitialLocale());
     }
     if (!mounted) return;
     setState(() {
