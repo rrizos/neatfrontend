@@ -47,10 +47,12 @@ void main() {
     expect(find.text('Σύνδεση'), findsOneWidget);
   });
 
-  // Tests get no network, so this is the offline path: the phone's region.
-  testWidgets('a new install on a phone from outside Greece starts in English',
+  testWidgets('a new install on a phone set to English starts in English',
       (tester) async {
-    tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    tester.platformDispatcher.localesTestValue = const [
+      Locale('en', 'GR'),
+      Locale('el', 'GR'),
+    ];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await coldStart(tester);
 

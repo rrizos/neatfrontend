@@ -284,13 +284,11 @@ sign-ups are paid only after a person reviews them.
 
 ## Settings
 
-A new install picks its language the way neatapp.gr does: Greek if the phone
-is set to Greek or the user is in Greece, English everywhere else. "In Greece"
-comes from the country nginx resolves for the website (a HEAD of
-`https://neatapp.gr/` returns it as the `neat_country` cookie), or from the
-phone's region when that takes more than 1.5 seconds. The choice is saved, so
-it doesn't change when someone travels; existing installs keep their language
-([`core/locale_detect.dart`](../lib/src/core/locale_detect.dart)).
+A new install picks its language from the phone's preferred-languages list:
+the first of Greek or English in that list wins, and a phone with neither gets
+English. Where the user is plays no part. The choice is saved, so changing the
+phone's language later doesn't change the app; existing installs keep their
+language ([`core/locale_detect.dart`](../lib/src/core/locale_detect.dart)).
 
 Light/dark theme, Ελληνικά / English, Terms and Privacy, support (the safety
 portal), set or change password, blocked accounts, log out, and delete account
