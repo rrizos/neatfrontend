@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../core/http_client.dart' as http;
+import '../core/search_style.dart';
 
 import '../core/api.dart';
 import 'analytics_tab.dart';
@@ -544,17 +545,10 @@ class _UsersTabState extends State<_UsersTab> with AutomaticKeepAliveClientMixin
           child: TextField(
             controller: _ctrl,
             onChanged: (q) => _search(q),
-            decoration: InputDecoration(
-              hintText: AppLocalizations.of(context).searchUsersHint,
-              hintStyle: TextStyle(color: subColor),
-              prefixIcon: Icon(Icons.search, color: subColor),
-              filled: true,
-              fillColor: isLight ? Colors.white : const Color(0xff141414),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+            decoration: searchFieldDecoration(
+              isLight: isLight,
+              hint: AppLocalizations.of(context).searchUsersHint,
+              muted: subColor,
             ),
           ),
         ),

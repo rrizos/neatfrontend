@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'dart:typed_data';
+import '../core/search_style.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
@@ -13,6 +14,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/city_setup_page.dart';
 import '../core/api.dart';
+import '../core/menu_style.dart';
 import '../core/avatar_store.dart';
 import '../core/neat_loader.dart';
 import '../core/legacy_nav_bar.dart';
@@ -1252,12 +1254,12 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                                               onPressed: effectiveFollowEnabled ? _toggleFollow : null,
                                               style: OutlinedButton.styleFrom(
                                                 side: BorderSide(color: isLight ? Colors.black : Colors.white),
-                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                                 foregroundColor: isLight ? Colors.black : Colors.white,
                                               ),
                                               child: Text(AppLocalizations.of(context).following, style: const TextStyle(fontWeight: FontWeight.w600)),
                                             )
-                                          : FilledButton(onPressed: effectiveFollowEnabled ? _toggleFollow : null, child: Text(profile.followsYou ? AppLocalizations.of(context).followBack : AppLocalizations.of(context).follow)),
+                                          : FilledButton(onPressed: effectiveFollowEnabled ? _toggleFollow : null, style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: Text(profile.followsYou ? AppLocalizations.of(context).followBack : AppLocalizations.of(context).follow)),
                                     ),
                                     if (effectiveFollowEnabled) ...[
                                     const SizedBox(width: 12),
@@ -1293,7 +1295,7 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
                 tabs: const [
                   Tab(icon: Icon(Icons.grid_on_rounded, size: 22)),
                   Tab(icon: Icon(Icons.favorite_border_rounded, size: 22)),
-                  Tab(icon: Icon(Icons.bookmark_border_rounded, size: 22)),
+                  Tab(icon: ImageIcon(AssetImage('assets/bookmark_icon.png'), size: 19)),
                 ],
               ),
               isLight ? Colors.white : const Color(0xff000000),
@@ -1337,36 +1339,29 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
         final tapPos = details.globalPosition;
         final selected = await showMenu<String>(
           context: context,
+          menuPadding: kMenuPadding,
+          constraints: menuConstraints(context, [
+            AppLocalizations.of(context).profileCityPostsLabel,
+            AppLocalizations.of(context).profileGreecePostsLabel,
+          ]),
           position: RelativeRect.fromLTRB(
             tapPos.dx, tapPos.dy, overlay.size.width - tapPos.dx, 0,
           ),
           items: [
-            PopupMenuItem(
+            menuOption<String>(
               value: 'city',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_postScope == 'city')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileCityPostsLabel, style: TextStyle(fontSize: 13, fontWeight: _postScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileCityPostsLabel,
+              selected: _postScope == 'city',
+              isLight: isLight,
             ),
-            PopupMenuItem(
+            menuOption<String>(
               value: 'greece',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_postScope == 'greece')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileGreecePostsLabel, style: TextStyle(fontSize: 13, fontWeight: _postScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileGreecePostsLabel,
+              selected: _postScope == 'greece',
+              isLight: isLight,
             ),
           ],
-          color: isLight ? Colors.white : const Color(0xff1c1c1e),
+          color: isLight ? Colors.white : const Color(0xff141414),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         );
@@ -1478,36 +1473,29 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
         final tapPos = details.globalPosition;
         final selected = await showMenu<String>(
           context: context,
+          menuPadding: kMenuPadding,
+          constraints: menuConstraints(context, [
+            AppLocalizations.of(context).profileCityLikesLabel,
+            AppLocalizations.of(context).profileGreeceLikesLabel,
+          ]),
           position: RelativeRect.fromLTRB(
             tapPos.dx, tapPos.dy, overlay.size.width - tapPos.dx, 0,
           ),
           items: [
-            PopupMenuItem(
+            menuOption<String>(
               value: 'city',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_likedScope == 'city')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileCityLikesLabel, style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileCityLikesLabel,
+              selected: _likedScope == 'city',
+              isLight: isLight,
             ),
-            PopupMenuItem(
+            menuOption<String>(
               value: 'greece',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_likedScope == 'greece')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileGreeceLikesLabel, style: TextStyle(fontSize: 13, fontWeight: _likedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileGreeceLikesLabel,
+              selected: _likedScope == 'greece',
+              isLight: isLight,
             ),
           ],
-          color: isLight ? Colors.white : const Color(0xff1c1c1e),
+          color: isLight ? Colors.white : const Color(0xff141414),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         );
@@ -1577,36 +1565,29 @@ class _ProfilePageState extends State<ProfilePage> with TickerProviderStateMixin
         final tapPos = details.globalPosition;
         final selected = await showMenu<String>(
           context: context,
+          menuPadding: kMenuPadding,
+          constraints: menuConstraints(context, [
+            AppLocalizations.of(context).profileCitySavedLabel,
+            AppLocalizations.of(context).profileGreeceSavedLabel,
+          ]),
           position: RelativeRect.fromLTRB(
             tapPos.dx, tapPos.dy, overlay.size.width - tapPos.dx, 0,
           ),
           items: [
-            PopupMenuItem(
+            menuOption<String>(
               value: 'city',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_savedScope == 'city')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileCitySavedLabel, style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'city' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileCitySavedLabel,
+              selected: _savedScope == 'city',
+              isLight: isLight,
             ),
-            PopupMenuItem(
+            menuOption<String>(
               value: 'greece',
-              height: 38,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_savedScope == 'greece')
-                  const Icon(Icons.check_rounded, size: 13, color: Color(0xff34C759))
-                else
-                  const SizedBox(width: 13),
-                const SizedBox(width: 7),
-                Text(AppLocalizations.of(context).profileGreeceSavedLabel, style: TextStyle(fontSize: 13, fontWeight: _savedScope == 'greece' ? FontWeight.w600 : FontWeight.w400, color: textColor)),
-              ]),
+              label: AppLocalizations.of(context).profileGreeceSavedLabel,
+              selected: _savedScope == 'greece',
+              isLight: isLight,
             ),
           ],
-          color: isLight ? Colors.white : const Color(0xff1c1c1e),
+          color: isLight ? Colors.white : const Color(0xff141414),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         );
@@ -2578,43 +2559,10 @@ class _SavedPostsPageState extends State<_SavedPostsPage> {
               style:
                   TextStyle(color: isLight ? Colors.black : Colors.white),
               cursorColor: isLight ? Colors.black : Colors.white,
-              decoration: InputDecoration(
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: isLight
-                      ? const Color(0xff8b95a3)
-                      : const Color(0xffa6a6a6),
-                ),
-                hintText: AppLocalizations.of(context).searchSavedPosts,
-                hintStyle: TextStyle(
-                  color: isLight
-                      ? const Color(0xff8b95a3)
-                      : const Color(0xff8f8f8f),
-                ),
-                filled: true,
-                fillColor:
-                    isLight ? Colors.white : const Color(0xff141414),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(
-                    color: isLight
-                        ? const Color(0xffd9dee6)
-                        : const Color(0xff2a2a2a),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(
-                    color: isLight
-                        ? const Color(0xffd9dee6)
-                        : const Color(0xff2a2a2a),
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide:
-                      BorderSide(color: isLight ? Colors.black : Colors.white),
-                ),
+              decoration: searchFieldDecoration(
+                isLight: isLight,
+                hint: AppLocalizations.of(context).searchSavedPosts,
+                muted: isLight ? const Color(0xff737373) : const Color(0xff8e8e8e),
               ),
             ),
           ),
@@ -2890,27 +2838,37 @@ class _UserListPageState extends State<_UserListPage>
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             for (final mode in _SortMode.values)
-              ListTile(
-                title: Text(
-                  _sortLabel(mode, AppLocalizations.of(context)),
-                  style: TextStyle(
-                    color: isLight ? Colors.black : Colors.white,
-                    fontWeight: _sortMode == mode
-                        ? FontWeight.w700
-                        : FontWeight.w400,
-                    fontSize: 15,
-                  ),
-                ),
-                trailing: _sortMode == mode
-                    ? Icon(Icons.check,
-                        color: isLight ? Colors.black : Colors.white, size: 20)
-                    : null,
+              InkWell(
                 onTap: () {
                   setState(() => _sortMode = mode);
                   Navigator.of(context).pop();
                 },
+                child: Container(
+                  height: kMenuItemHeight + 6,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      Text(
+                        _sortLabel(mode, AppLocalizations.of(context)),
+                        style: TextStyle(
+                          color: isLight ? Colors.black : Colors.white,
+                          fontWeight: _sortMode == mode
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          fontSize: kMenuFontSize,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (_sortMode == mode)
+                        Icon(Icons.check_rounded,
+                            color: isLight ? Colors.black : Colors.white,
+                            size: kMenuCheckSize + 2),
+                    ],
+                  ),
+                ),
               ),
             const SizedBox(height: 8),
           ],
@@ -3012,26 +2970,22 @@ class _UserListPageState extends State<_UserListPage>
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: isLight ? const Color(0xfff4f6f8) : const Color(0xff141414),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isLight ? const Color(0xffe8eaed) : const Color(0xff2a2a2a)),
-            ),
+            height: kSearchBarHeight,
+            decoration: searchBarDecoration(isLight),
             child: TextField(
               controller: searchCtrl,
               onChanged: onSearch,
               style: TextStyle(color: isLight ? Colors.black : Colors.white, fontSize: 15),
               cursorColor: const Color(0xff3897f0),
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(context).navSearch,
+                hintText: searchHint(AppLocalizations.of(context).navSearch),
                 hintStyle: TextStyle(
                     color: isLight ? const Color(0xff737373) : const Color(0xff8e8e8e),
                     fontSize: 15),
                 prefixIcon: Icon(Icons.search_rounded,
                     color: isLight ? const Color(0xff737373) : const Color(0xff8e8e8e),
                     size: 19),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
                 border: InputBorder.none,
               ),
             ),
@@ -3172,7 +3126,7 @@ class _UserListPageState extends State<_UserListPage>
                             ? const Color(0xffefefef)
                             : const Color(0xff2a2a2a))
                         : (isLight ? Colors.black : Colors.white),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     isFollowing

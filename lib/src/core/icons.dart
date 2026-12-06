@@ -1,6 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+
+// The action-row icons are transparent PNGs drawn in black and tinted to
+// [color] so they follow light and dark mode. They are cropped tight and given
+// the same stroke weight as the share icon (~10.5% of their height), so [size]
+// is the visible height and icons sitting side by side look matched.
 
 class CommentBubbleIcon extends StatelessWidget {
   const CommentBubbleIcon({super.key, required this.color, required this.size});
@@ -8,52 +11,34 @@ class CommentBubbleIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(painter: _CommentBubblePainter(color)),
-    );
-  }
+  Widget build(BuildContext context) => Image.asset(
+        'assets/comment_icon.png',
+        height: size,
+        fit: BoxFit.contain,
+        color: color,
+        colorBlendMode: BlendMode.srcIn,
+        filterQuality: FilterQuality.high,
+      );
 }
 
-class _CommentBubblePainter extends CustomPainter {
-  const _CommentBubblePainter(this.color);
+class BookmarkIcon extends StatelessWidget {
+  const BookmarkIcon({
+    super.key,
+    required this.color,
+    required this.size,
+    this.filled = false,
+  });
   final Color color;
+  final double size;
+  final bool filled;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final sw = size.width * 0.082;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = sw
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final w = size.width;
-    final h = size.height;
-    final inset = sw / 2 + 1.0;
-
-    final cx = w * 0.42;
-    final cy = h * 0.42;
-    final r = cx - inset;
-
-    const startAngle = 20.0 * math.pi / 180;
-    const endAngle = 60.0 * math.pi / 180;
-    const sweepAngle = 2 * math.pi - (endAngle - startAngle);
-
-    final gapEndPt = Offset(cx + r * math.cos(endAngle), cy + r * math.sin(endAngle));
-    final tailTip  = Offset(w * 0.845, h * 0.775);
-
-    final path = Path()
-      ..moveTo(gapEndPt.dx, gapEndPt.dy)
-      ..arcTo(Rect.fromCircle(center: Offset(cx, cy), radius: r), endAngle, sweepAngle, false)
-      ..lineTo(tailTip.dx, tailTip.dy)
-      ..lineTo(gapEndPt.dx, gapEndPt.dy);
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_CommentBubblePainter old) => old.color != color;
+  Widget build(BuildContext context) => Image.asset(
+        filled ? 'assets/bookmark_filled_icon.png' : 'assets/bookmark_icon.png',
+        height: size,
+        fit: BoxFit.contain,
+        color: color,
+        colorBlendMode: BlendMode.srcIn,
+        filterQuality: FilterQuality.high,
+      );
 }

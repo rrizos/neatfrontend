@@ -7,6 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:gal/gal.dart';
 import 'package:flutter/material.dart';
+import '../core/search_style.dart';
 import 'package:flutter/services.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_content_type.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_media.dart';
@@ -1189,22 +1190,18 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      decoration: BoxDecoration(
-        color: isLight ? const Color(0xfff4f6f8) : const Color(0xff141414),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isLight ? const Color(0xffe8eaed) : const Color(0xff2a2a2a)),
-      ),
+      height: kSearchBarHeight,
+      decoration: searchBarDecoration(isLight),
       child: TextField(
         controller: controller,
         onChanged: onChanged,
         style: TextStyle(color: isLight ? Colors.black : Colors.white, fontSize: 15),
         cursorColor: _kBlue,
         decoration: InputDecoration(
-          hintText: AppLocalizations.of(context).navSearch,
+          hintText: searchHint(AppLocalizations.of(context).navSearch),
           hintStyle: TextStyle(color: isLight ? _kSubLgt : _kSubDark, fontSize: 15),
           prefixIcon: Icon(Icons.search_rounded, color: isLight ? _kSubLgt : _kSubDark, size: 19),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
           border: InputBorder.none,
         ),
       ),
@@ -4465,7 +4462,7 @@ class _ComposerState extends State<_Composer> {
               child: Container(
                 width: 36, height: 36,
                 decoration: const BoxDecoration(color: _kBlue, shape: BoxShape.circle),
-                child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                child: const Center(child: PostShareIcon(color: Colors.white, size: 18)),
               ),
             ),
           ],

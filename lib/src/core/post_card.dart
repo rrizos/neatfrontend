@@ -82,47 +82,18 @@ class PostShareIcon extends StatelessWidget {
   final Color color;
   final double size;
 
+  // The artwork is a transparent PNG drawn in black, tinted to [color] so it
+  // follows light and dark mode.
   @override
-  Widget build(BuildContext context) =>
-      SizedBox.square(dimension: size, child: CustomPaint(painter: _PostSharePainter(color)));
-}
-
-class _PostSharePainter extends CustomPainter {
-  const _PostSharePainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sw = size.width * 0.083;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = sw
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final w = size.width;
-    final pad = sw / 2 + 0.5;
-    final s = (w - 2 * pad) / 24.0;
-    Offset p(double x, double y) => Offset(pad + x * s, pad + y * s);
-    final rearMid   = p(6,    12);
-    final upperRear = p(3.27,  3.13);
-    final nose      = p(21.5, 12);
-    final lowerRear = p(3.27, 20.88);
-    final foldEnd   = p(13.5, 12);
-    canvas.drawPath(
-      Path()
-        ..moveTo(rearMid.dx, rearMid.dy)
-        ..lineTo(upperRear.dx, upperRear.dy)
-        ..lineTo(nose.dx, nose.dy)
-        ..lineTo(lowerRear.dx, lowerRear.dy)
-        ..close(),
-      paint,
-    );
-    canvas.drawLine(rearMid, foldEnd, paint);
-  }
-
-  @override
-  bool shouldRepaint(_PostSharePainter old) => old.color != color;
+  Widget build(BuildContext context) => Image.asset(
+        'assets/send_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        color: color,
+        colorBlendMode: BlendMode.srcIn,
+        filterQuality: FilterQuality.high,
+      );
 }
 
 // ── PostAvatar ────────────────────────────────────────────────────────────────
@@ -1771,7 +1742,7 @@ class _FeedPostCardState extends State<FeedPostCard> with TickerProviderStateMix
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Transform.translate(
                         offset: const Offset(0, 1),
-                        child: CommentBubbleIcon(color: isLight ? Colors.black : Colors.white, size: 25),
+                        child: CommentBubbleIcon(color: isLight ? Colors.black : Colors.white, size: 19.5),
                       ),
                     ),
                   ),
@@ -1804,7 +1775,7 @@ class _FeedPostCardState extends State<FeedPostCard> with TickerProviderStateMix
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: PostShareIcon(color: isLight ? Colors.black : Colors.white, size: 26),
+                        child: PostShareIcon(color: isLight ? Colors.black : Colors.white, size: 24),
                       ),
                     ),
                     if (_shares > 0) ...[
@@ -1826,12 +1797,12 @@ class _FeedPostCardState extends State<FeedPostCard> with TickerProviderStateMix
                       onTap: _handleSave,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(8, 8, 5.5, 8),
-                        child: Icon(
-                          _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                        child: BookmarkIcon(
+                          filled: _saved,
                           color: _saved
                               ? const Color(0xffFFB800)
                               : (isLight ? Colors.black : Colors.white),
-                          size: 28,
+                          size: 19.5,
                         ),
                       ),
                     ),
