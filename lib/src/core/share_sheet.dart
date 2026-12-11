@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import 'api.dart';
 import 'media_cache.dart';
+import 'search_style.dart';
 import 'models.dart';
 
 Future<void> showShareSheet({
@@ -390,7 +391,6 @@ class _ShareSheetState extends State<_ShareSheet> {
     final l10n = AppLocalizations.of(context);
     final isLight = Theme.of(context).brightness == Brightness.light;
     final bg = isLight ? Colors.white : const Color(0xff000000);
-    final surface = isLight ? const Color(0xfff3f4f6) : const Color(0xff141414);
     final textColor = isLight ? Colors.black : Colors.white;
     final muted = isLight ? const Color(0xff6b7280) : const Color(0xff9ca3af);
     final divider = isLight ? const Color(0xffe5e7eb) : const Color(0xff222222);
@@ -431,14 +431,18 @@ class _ShareSheetState extends State<_ShareSheet> {
                   Text(l10n.shareSendTo, style: TextStyle(color: textColor, fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 38,
+                    height: kSearchBarHeight,
                     child: TextField(
                       controller: _search,
                       onChanged: _onSearchChanged,
                       style: TextStyle(color: textColor, fontSize: 14),
                       cursorColor: textColor,
-                      decoration: InputDecoration(
-                        prefixIcon: Icon(Icons.search_rounded, color: muted, size: 18),
+                      decoration: searchFieldDecoration(
+                        isLight: Theme.of(context).brightness == Brightness.light,
+                        hint: l10n.shareSearchHint,
+                        muted: muted,
+                        fontSize: 13.5,
+                        iconSize: 18,
                         suffixIcon: _searching
                             ? const Padding(
                                 padding: EdgeInsets.all(12),
@@ -453,14 +457,6 @@ class _ShareSheetState extends State<_ShareSheet> {
                                     child: Icon(Icons.close_rounded, size: 16, color: muted),
                                   )
                                 : null,
-                        hintText: l10n.shareSearchHint,
-                        hintStyle: TextStyle(color: muted, fontSize: 13.5),
-                        filled: true,
-                        fillColor: surface,
-                        contentPadding: EdgeInsets.zero,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: divider)),
                       ),
                     ),
                   ),

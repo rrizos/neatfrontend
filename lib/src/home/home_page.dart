@@ -9,12 +9,14 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../core/search_style.dart';
 import 'package:flutter/services.dart';
 import 'package:giphy_flutter_sdk/giphy_dialog.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_content_type.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_media.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_settings.dart';
 import 'package:giphy_flutter_sdk/dto/giphy_theme.dart';
+import '../core/menu_style.dart';
 import '../core/http_client.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,6 +127,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _cityScroll = ScrollController();
   final _followingScroll = ScrollController();
   final _greeceScroll = ScrollController();
+  // True once the active feed has scrolled off the top: that is when the top
+  // bar turns frosted. At rest the bar looks as it always did.
+  final _barFrosted = ValueNotifier<bool>(false);
+
+  bool _computeBarFrost() {
+    if (_nav != 0 || _showInlineProfile) return false;
+    final c = _feedScope == 'greece'
+        ? _greeceScroll
+        : (_selectedTab == 0 ? _cityScroll : _followingScroll);
+    return c.hasClients && c.offset > 6;
+  }
+
+  void _recomputeBarFrost() {
+    if (mounted) _barFrosted.value = _computeBarFrost();
+  }
   // 'city' = home city feed (default); 'greece' = national Ελλάδα feed.
   String _feedScope = 'city';
   int _nav = 0;
@@ -212,6 +229,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     AvatarStore.revision.addListener(_onAvatarRevisionChanged);
     _postingLabel.addListener(_syncPostingBanner);
+    _cityScroll.addListener(_recomputeBarFrost);
+    _followingScroll.addListener(_recomputeBarFrost);
+    _greeceScroll.addListener(_recomputeBarFrost);
     _setupNativeTabChannel();
     // Paint last-known posts instantly instead of a blank spinner while the
     // network round-trip for fresh ones is still in flight.
@@ -345,6 +365,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _cityScroll.dispose();
     _followingScroll.dispose();
     _greeceScroll.dispose();
+    _barFrosted.dispose();
     _realtimeBadgeSub?.cancel();
     _realtime.dispose();
     NeatApp.pendingDeepLinkPost.removeListener(_onDeepLinkPost);
@@ -1849,7 +1870,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       backgroundColor: isLight ? Colors.white : const Color(0xff000000),
       builder: (_) => _CommentSheet(
         post: post,
@@ -2316,7 +2337,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                 !_composeMediaLoading &&
                                                 _composeMedia.length < _kMaxComposeMedia)
                                               _ComposeAction(
-                                                icon: Icons.photo_library_outlined,
+                                                asset: 'assets/image_icon_bold.png',
+                                                iconSize: 17,
                                                 onTap: () =>
                                                     _pickComposeImages(
                                                         setPageState),
@@ -2326,7 +2348,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                 !_composeMediaLoading &&
                                                 _composeMedia.length < _kMaxComposeMedia)
                                               _ComposeAction(
-                                                icon: Icons.camera_alt_outlined,
+                                                asset: 'assets/camera_icon_bold.png',
+                                                iconSize: 17,
                                                 onTap: () =>
                                                     _pickComposeCamera(
                                                         setPageState),
@@ -2337,8 +2360,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                 !_composeMediaLoading &&
                                                 _composeMedia.length < _kMaxComposeMedia)
                                               _ComposeAction(
-                                                icon: Icons
-                                                    .videocam_outlined,
+                                                asset: 'assets/video_icon_bold.png',
+                                                iconSize: 17.5,
                                                 onTap: () =>
                                                     _pickComposeVideo(
                                                         setPageState),
@@ -2347,9 +2370,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             if (!_composePollActive &&
                                                 _composeMedia.length < _kMaxComposeMedia)
                                               _ComposeAction(
-                                                icon: Icons
-                                                    .gif,
-                                                iconSize: 28,
+                                                asset: 'assets/gif_icon_bold.png',
+                                                iconSize: 17,
                                                 onTap: () async {
                                                   final completer =
                                                       Completer<String?>();
@@ -2430,6 +2452,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             if (_composeMedia.isEmpty && !_composeMediaLoading)
                                               _ComposeAction(
                                                 icon: Icons.poll_outlined,
+                                                iconSize: 20,
                                                 active: _composePollActive,
                                                 onTap: () {
                                                   setPageState(() {
@@ -2571,6 +2594,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onRefresh: _load,
       child: CustomScrollView(
         controller: scroll,
+        // Lets posts scroll up behind the floating, blurred top bar.
+        clipBehavior: Clip.none,
         slivers: [
           const SliverToBoxAdapter(child: SizedBox.shrink()),
           SliverPersistentHeader(
@@ -2820,7 +2845,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           context: context,
           useRootNavigator: true,
           isScrollControlled: true,
-          showDragHandle: true,
+          showDragHandle: false,
           backgroundColor: isLight ? Colors.white : const Color(0xff000000),
           builder: (_) => _CommentSheet(
             post: post,
@@ -2859,60 +2884,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final returningCity = _returningToCity;
 
+    // A tab, scope or page switch changes which scroll position counts.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recomputeBarFrost());
+
     return Scaffold(
       backgroundColor: isLight ? const Color(0xfff3f4f6) : const Color(0xff000000),
       extendBody: _isIOS26,
       body: Stack(
         children: [
           SafeArea(
-        child: Column(
+        top: false,
+        child: MediaQuery.removePadding(
+          context: context,
+          // The bar spacer already accounts for the status bar; pages below must
+          // not add that inset a second time.
+          removeTop: true,
+          child: Column(
           children: [
-            _TopBar(
-              notifications: _notificationsList
-                  .where((item) => !item.isRead)
-                  .length,
-              unreadMessages: _unreadMessages,
-              hasOfficialEvents: _hasOfficialEvents,
-              activeCity: _activeCity,
-              homeCity: widget.session.user.city,
-              onReturnHome: _goHome,
-              onEventsTap: () => _openEvents(),
-              onNotificationsTap: _openNotifications,
-              onMessagesTap: () async {
-                _hideNativeBar();
-                await Navigator.of(context).push(
-                  PageRouteBuilder<void>(
-                    opaque: false,
-                    pageBuilder: (ctx, anim, secAnim) => MessagesPage(
-                      token: widget.session.token,
-                      currentUsername: widget.session.user.username,
-                      currentAvatarUrl: widget.session.user.avatarUrl,
-                      suggestedUsers: _followingProfiles,
-                      onLogout: widget.onLogout,
-                      onOpenPost: (author, postId) {
-                        _openDeepLinkedPost(postId);
-                      },
-                      onOpenUserProfile: _pushProfileRoute,
-                      realtime: _realtime,
-                    ),
-                    transitionsBuilder: (ctx, animation, secAnim, child) => SlideTransition(
-                      position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-                          .animate(CurvedAnimation(parent: animation, curve: Curves.easeInOut)),
-                      child: child,
-                    ),
-                  ),
-                );
-                _showNativeBar();
-                _loadUnreadMessages();
-              },
-            ),
+            // Room for the bar, which floats above so the feed can scroll under it.
+            SizedBox(height: MediaQuery.of(context).padding.top + _kTopBarHeight),
             // The banner itself lives in the navigator's overlay so it
             // survives the compose screen being pushed over this one — see
             // _syncPostingBanner.
-            Divider(
-              height: 1,
-              color: isLight ? const Color(0xffd6d9df) : const Color(0xff232323),
-            ),
             AnimatedSize(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOut,
@@ -3008,7 +3001,85 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ],
         ),
+        ),
       ),
+          // The bar floats over the content and blurs whatever scrolls beneath
+          // it (the feed lets its slivers paint outside their viewport, see
+          // _buildFeedScrollView). It reaches up behind the status bar too, so
+          // nothing shows through there unblurred.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _barFrosted,
+              builder: (context, frosted, _) {
+                final topInset = MediaQuery.of(context).padding.top;
+                final bar = Padding(
+                  padding: EdgeInsets.only(top: topInset),
+                  child:
+                  _TopBar(
+                    frosted: frosted,
+              notifications: _notificationsList
+                  .where((item) => !item.isRead)
+                  .length,
+              unreadMessages: _unreadMessages,
+              hasOfficialEvents: _hasOfficialEvents,
+              activeCity: _activeCity,
+              homeCity: widget.session.user.city,
+              onReturnHome: _goHome,
+              onEventsTap: () => _openEvents(),
+              onNotificationsTap: _openNotifications,
+              onMessagesTap: () async {
+                _hideNativeBar();
+                await Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    opaque: false,
+                    pageBuilder: (ctx, anim, secAnim) => MessagesPage(
+                      token: widget.session.token,
+                      currentUsername: widget.session.user.username,
+                      currentAvatarUrl: widget.session.user.avatarUrl,
+                      suggestedUsers: _followingProfiles,
+                      onLogout: widget.onLogout,
+                      onOpenPost: (author, postId) {
+                        _openDeepLinkedPost(postId);
+                      },
+                      onOpenUserProfile: _pushProfileRoute,
+                      realtime: _realtime,
+                    ),
+                    transitionsBuilder: (ctx, animation, secAnim, child) => SlideTransition(
+                      position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+                          .animate(CurvedAnimation(parent: animation, curve: Curves.easeInOut)),
+                      child: child,
+                    ),
+                  ),
+                );
+                _showNativeBar();
+                _loadUnreadMessages();
+              },
+            ),
+                );
+                return TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: frosted ? 1 : 0),
+                  duration: const Duration(milliseconds: 200),
+                  child: bar,
+                  builder: (context, t, child) {
+                    if (t < 0.01) return child!;
+                    return ClipRect(
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 10 * t, sigmaY: 10 * t),
+                        child: ColoredBox(
+                          color: (isLight ? const Color(0xfff3f4f6) : Colors.black)
+                              .withValues(alpha: 0.22 * t),
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
           if (returningCity != null)
             Positioned.fill(
               child: ColoredBox(
@@ -3333,8 +3404,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 }
 
+const double _kTopBarHeight = 68;
+
 class _TopBar extends StatelessWidget {
   const _TopBar({
+    required this.frosted,
     required this.notifications,
     required this.unreadMessages,
     required this.hasOfficialEvents,
@@ -3345,6 +3419,7 @@ class _TopBar extends StatelessWidget {
     this.homeCity,
     this.onReturnHome,
   });
+  final bool frosted;
   final int notifications;
   final int unreadMessages;
   final bool hasOfficialEvents;
@@ -3358,13 +3433,36 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
     return SizedBox(
-      height: 76,
+      height: _kTopBarHeight,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
           children: [
-            const _LogoMark(),
-            const Spacer(),
+            const Center(child: _LogoMark()),
+            if (activeCity == null)
+              // Εκδηλώσεις. The page and its unseen-events dot were both
+              // already wired up here — there was simply nothing to tap, so
+              // the only way in was a notification about one.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _pill(
+                  isLight: isLight,
+                  circle: true,
+                  child: _iconWithDot(
+                    isLight: isLight,
+                    showDot: hasOfficialEvents,
+                    onTap: onEventsTap,
+                    icon: Icons.event_outlined,
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
             if (activeCity != null) ...[
               GestureDetector(
                 onTap: onReturnHome,
@@ -3398,35 +3496,69 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ],
-            if (activeCity == null) ...[
-              // Εκδηλώσεις. The page and its unseen-events dot were both
-              // already wired up here — there was simply nothing to tap, so
-              // the only way in was a notification about one.
-              _iconWithDot(
+            if (activeCity == null)
+              _pill(
                 isLight: isLight,
-                showDot: hasOfficialEvents,
-                onTap: onEventsTap,
-                icon: Icons.event_outlined,
-              ),
-              _iconWithDot(
-                isLight: isLight,
-                showDot: notifications > 0,
-                onTap: onNotificationsTap,
-                icon: Icons.favorite_border_rounded,
-              ),
-              _iconWithDot(
-                isLight: isLight,
-                showDot: unreadMessages > 0,
-                onTap: onMessagesTap,
-                child: PostShareIcon(
-                  color: isLight ? Colors.black : Colors.white,
-                  size: 26,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _iconWithDot(
+                      isLight: isLight,
+                      showDot: notifications > 0,
+                      onTap: onNotificationsTap,
+                      icon: Icons.favorite_border_rounded,
+                    ),
+                    _iconWithDot(
+                      isLight: isLight,
+                      showDot: unreadMessages > 0,
+                      onTap: onMessagesTap,
+                      child: PostShareIcon(
+                        color: isLight ? Colors.black : Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  // Frosted capsule behind the icons, shown only while the feed is scrolled so
+  // they stay readable over the posts passing underneath. At rest it is fully
+  // transparent, leaving the plain icons.
+  Widget _pill({
+    required bool isLight,
+    required Widget child,
+    bool circle = false,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      height: 44,
+      width: circle ? 44 : null,
+      padding: EdgeInsets.symmetric(horizontal: circle ? 0 : 4),
+      decoration: BoxDecoration(
+        color: frosted
+            ? (isLight
+                ? Colors.white.withValues(alpha: 0.72)
+                : const Color(0xff1c1c1e).withValues(alpha: 0.72))
+            : Colors.transparent,
+        shape: circle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: circle ? null : BorderRadius.circular(24),
+        border: Border.all(
+          color: frosted
+              ? (isLight ? const Color(0x1a000000) : const Color(0x24ffffff))
+              : Colors.transparent,
+        ),
+      ),
+      // widthFactor 1 so the capsule hugs its icons instead of stretching to
+      // fill the bar.
+      child: Center(widthFactor: 1, child: child),
     );
   }
 
@@ -3584,45 +3716,26 @@ class _TabsHeaderContentState extends State<_TabsHeaderContent>
     final isLight = Theme.of(context).brightness == Brightness.light;
     final result = await showMenu<String>(
       context: context,
+      menuPadding: kMenuPadding,
+      constraints: menuConstraints(context, [
+        widget.city,
+        AppLocalizations.of(context).greeceWord,
+      ]),
       position: RelativeRect.fromLTRB(topLeft.dx, topLeft.dy + 52, topLeft.dx + 200, 0),
-      color: isLight ? Colors.white : const Color(0xff1c1c1e),
+      color: isLight ? Colors.white : const Color(0xff141414),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: [
-        PopupMenuItem<String>(
+        menuOption<String>(
           value: 'city',
-          height: 38,
-          child: Row(
-            children: [
-              if (widget.feedScope == 'city')
-                Icon(Icons.check_rounded, size: 13, color: const Color(0xff34C759)),
-              if (widget.feedScope != 'city') const SizedBox(width: 13),
-              const SizedBox(width: 7),
-              Text(widget.city,
-                  style: TextStyle(
-                    color: isLight ? Colors.black : Colors.white,
-                    fontSize: 13,
-                    fontWeight: widget.feedScope == 'city' ? FontWeight.w600 : FontWeight.w400,
-                  )),
-            ],
-          ),
+          label: widget.city,
+          selected: widget.feedScope == 'city',
+          isLight: isLight,
         ),
-        PopupMenuItem<String>(
+        menuOption<String>(
           value: 'greece',
-          height: 38,
-          child: Row(
-            children: [
-              if (widget.feedScope == 'greece')
-                Icon(Icons.check_rounded, size: 13, color: const Color(0xff34C759)),
-              if (widget.feedScope != 'greece') const SizedBox(width: 13),
-              const SizedBox(width: 7),
-              Text(AppLocalizations.of(context).greeceWord,
-                  style: TextStyle(
-                    color: isLight ? Colors.black : Colors.white,
-                    fontSize: 13,
-                    fontWeight: widget.feedScope == 'greece' ? FontWeight.w600 : FontWeight.w400,
-                  )),
-            ],
-          ),
+          label: AppLocalizations.of(context).greeceWord,
+          selected: widget.feedScope == 'greece',
+          isLight: isLight,
         ),
       ],
     );
@@ -3783,15 +3896,14 @@ class _LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
-    return Padding(
-      padding: const EdgeInsets.only(left: 2),
-      child: Image.asset(
-        'assets/neat_logo.png',
-        height: 52,
-        fit: BoxFit.contain,
-        color: isLight ? Colors.black : Colors.white,
-        colorBlendMode: BlendMode.srcIn,
-      ),
+    // The PNG carries ~30% transparent margin, so a 132px box is a ~92px glyph:
+    // bigger than before while the bar itself is 12px shorter.
+    return Image.asset(
+      'assets/neat_logo.png',
+      height: 132,
+      fit: BoxFit.contain,
+      color: isLight ? Colors.black : Colors.white,
+      colorBlendMode: BlendMode.srcIn,
     );
   }
 }
@@ -4015,51 +4127,22 @@ class _ViralViewState extends State<_ViralView> {
       ? _homeCity
       : AppLocalizations.of(context).viralOtherCities;
 
-  PopupMenuItem<_ViralScope> _scopeMenuItem(String label, _ViralScope scope, bool isLight) {
-    final sel = _scope == scope;
-    return PopupMenuItem<_ViralScope>(
-      value: scope,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isLight ? Colors.black : Colors.white,
-                fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
-              ),
-            ),
-          ),
-          if (sel) const Icon(Icons.check_rounded, size: 18, color: Color(0xff1d9bf0)),
-        ],
-      ),
-    );
-  }
+  PopupMenuItem<_ViralScope> _scopeMenuItem(String label, _ViralScope scope, bool isLight) =>
+      menuOption<_ViralScope>(
+        value: scope,
+        label: label,
+        selected: _scope == scope,
+        isLight: isLight,
+      );
 
-  PopupMenuItem<_ViralPeriod> _periodMenuItem(String label, _ViralPeriod period, bool isLight) {
-    final sel = _period == period;
-    return PopupMenuItem<_ViralPeriod>(
-      value: period,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: sel
-                    ? const Color(0xff1d9bf0)
-                    : (isLight ? Colors.black : Colors.white),
-                fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
-                fontSize: 15,
-              ),
-            ),
-          ),
-          if (sel)
-            const Icon(Icons.check_rounded, size: 18, color: Color(0xff1d9bf0)),
-        ],
-      ),
-    );
-  }
+  PopupMenuItem<_ViralPeriod> _periodMenuItem(String label, _ViralPeriod period, bool isLight) =>
+      menuOption<_ViralPeriod>(
+        value: period,
+        label: label,
+        selected: _period == period,
+        isLight: isLight,
+        highlightLabel: true,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -4120,6 +4203,11 @@ class _ViralViewState extends State<_ViralView> {
                                 _loadViral();
                               },
                               offset: const Offset(0, 32),
+                              menuPadding: kMenuPadding,
+                              constraints: menuConstraints(context, [
+                                _homeCity,
+                                AppLocalizations.of(context).viralOtherCities,
+                              ]),
                               color: isLight ? Colors.white : const Color(0xff141414),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               itemBuilder: (_) => [
@@ -4160,6 +4248,12 @@ class _ViralViewState extends State<_ViralView> {
                                 _loadViral(autoWiden: false);
                               },
                               offset: const Offset(0, 32),
+                              menuPadding: kMenuPadding,
+                              constraints: menuConstraints(context, [
+                                AppLocalizations.of(context).viralDaily,
+                                AppLocalizations.of(context).viralWeekly,
+                                AppLocalizations.of(context).viralMonthly,
+                              ]),
                               color: isLight ? Colors.white : const Color(0xff141414),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               itemBuilder: (_) => [
@@ -4202,12 +4296,8 @@ class _ViralViewState extends State<_ViralView> {
 
   Widget _buildSearchBar(bool isLight, Color muted) {
     return Container(
-      height: 40,
-      decoration: BoxDecoration(
-        color: isLight ? const Color(0xfff4f6f8) : const Color(0xff141414),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isLight ? const Color(0xffe8eaed) : const Color(0xff2a2a2a)),
-      ),
+      height: kSearchBarHeight,
+      decoration: searchBarDecoration(isLight),
       child: _searchActive
           ? TextField(
               controller: _searchCtrl,
@@ -4225,10 +4315,10 @@ class _ViralViewState extends State<_ViralView> {
                         child: Icon(Icons.close_rounded, size: 17, color: muted),
                       )
                     : null,
-                hintText: AppLocalizations.of(context).searchPeopleAndPosts,
+                hintText: searchHint(AppLocalizations.of(context).searchPeopleAndPosts),
                 hintStyle: TextStyle(color: muted, fontSize: 15),
                 border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
               ),
             )
           : GestureDetector(
@@ -4238,7 +4328,14 @@ class _ViralViewState extends State<_ViralView> {
                   const SizedBox(width: 12),
                   Icon(Icons.search_rounded, color: muted, size: 18),
                   const SizedBox(width: 8),
-                  Text(AppLocalizations.of(context).searchPeopleAndPosts, style: TextStyle(color: muted, fontSize: 15)),
+                  Expanded(
+                    child: Text(
+                      searchHint(AppLocalizations.of(context).searchPeopleAndPosts),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: muted, fontSize: 15),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -4703,14 +4800,16 @@ class _ViralViewState extends State<_ViralView> {
             border: Border(bottom: BorderSide(color: divider)),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(width: 6),
               ...List.generate(tabs.length, (i) {
                 final sel = _section == i;
-                return GestureDetector(
+                return Expanded(
+                  child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _section = i),
                   child: Container(
+                    alignment: Alignment.center,
                     padding: const EdgeInsets.fromLTRB(14, 13, 14, 10),
                     decoration: BoxDecoration(
                       border: Border(
@@ -4728,6 +4827,7 @@ class _ViralViewState extends State<_ViralView> {
                         fontSize: 15,
                       ),
                     ),
+                  ),
                   ),
                 );
               }),
@@ -5054,8 +5154,11 @@ class _ViralViewState extends State<_ViralView> {
 }
 
 class _ComposeAction extends StatelessWidget {
-  const _ComposeAction({required this.icon, required this.onTap, this.iconSize = 19, this.active = false});
-  final IconData icon;
+  const _ComposeAction({this.icon, this.asset, required this.onTap, this.iconSize = 19, this.active = false})
+      : assert(icon != null || asset != null);
+  final IconData? icon;
+  // A tinted PNG shown instead of [icon]; [iconSize] is then its visible height.
+  final String? asset;
   final VoidCallback onTap;
   final double iconSize;
   final bool active;
@@ -5073,11 +5176,23 @@ class _ComposeAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: EdgeInsets.all((41.0 - iconSize) / 2),
-            child: Icon(
-              icon,
-              color: active ? const Color(0xff3897f0) : (isLight ? Colors.black : Colors.white),
-              size: iconSize,
-            ),
+            child: asset != null
+                ? SizedBox(
+                    width: iconSize,
+                    height: iconSize,
+                    child: Image.asset(
+                      asset!,
+                      fit: BoxFit.contain,
+                      color: active ? const Color(0xff3897f0) : (isLight ? Colors.black : Colors.white),
+                      colorBlendMode: BlendMode.srcIn,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  )
+                : Icon(
+                    icon,
+                    color: active ? const Color(0xff3897f0) : (isLight ? Colors.black : Colors.white),
+                    size: iconSize,
+                  ),
           ),
         ),
       ),
@@ -6628,7 +6743,17 @@ class _CommentSheetState extends State<_CommentSheet> {
             ), // GestureDetector
           ),   // Expanded
           const SizedBox(width: 8),
-          GestureDetector(
+          // Sits level with the comment's first line of text, not the name:
+          // name line + half the text line, less half the icon. A pinned
+          // comment's label pushes everything down by its own height.
+          Padding(
+            padding: EdgeInsets.only(
+              top: (c.pinned ? 16.0 : 0.0) +
+                  (isReply ? 13.5 : 15) * 1.4 +
+                  (isReply ? 13.5 : 15) * 1.5 / 2 -
+                  9.5,
+            ),
+            child: GestureDetector(
             onTap: widget.likingEnabled ? () => _toggleLike(c) : null,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -6636,27 +6761,27 @@ class _CommentSheetState extends State<_CommentSheet> {
                 if (widget.likingEnabled)
                   Icon(
                     isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    size: 18,
+                    size: 19,
                     color: isLiked
-                        ? const Color(0xfff66c6c)
+                        ? Colors.red
                         : (isLight ? const Color(0xffa0a0a0) : const Color(0xff6a6a6a)),
                   )
                 else
                   SizedBox(
-                    width: 18,
-                    height: 18,
+                    width: 19,
+                    height: 19,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
                         Icon(
                           Icons.favorite_border_rounded,
-                          size: 18,
+                          size: 19,
                           color: isLight
                               ? const Color(0xffa0a0a0)
                               : const Color(0xff6a6a6a),
                         ),
                         CustomPaint(
-                          size: const Size(18, 18),
+                          size: const Size(19, 19),
                           painter: _SlashPainterSmall(
                             color: isLight
                                 ? const Color(0xffa0a0a0)
@@ -6673,24 +6798,13 @@ class _CommentSheetState extends State<_CommentSheet> {
                   Text(
                     '$likeCount',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12.5,
                       color: isLight ? const Color(0xff8b95a3) : const Color(0xff7a7a7a),
                     ),
                   ),
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => _showCommentMenu(c, isReply),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 2, 0, 0),
-              child: Icon(
-                Icons.more_horiz_rounded,
-                size: 16,
-                color: isLight ? const Color(0xffa0a0a0) : const Color(0xff6a6a6a),
-              ),
-            ),
           ),
         ],
       ),
@@ -6713,9 +6827,22 @@ class _CommentSheetState extends State<_CommentSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Own slim handle instead of the sheet's default one, which
+              // reserves 48px and left a wide gap above the title.
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
+                  padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
                   child: Text(
                     AppLocalizations.of(context).commentsTitle,
                     style: TextStyle(
@@ -6726,7 +6853,6 @@ class _CommentSheetState extends State<_CommentSheet> {
                   ),
                 ),
               ),
-              Divider(height: 1, color: isLight ? const Color(0xffd9dee6) : const Color(0xff2a2a2a)),
               Expanded(
                 child: _comments.isEmpty
                     ? Center(
@@ -6883,7 +7009,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 16,
+                      radius: 20,
                       backgroundColor:
                           isLight ? const Color(0xffe6e9ef) : const Color(0xff2a2a2a),
                       foregroundImage: userAvatar,
@@ -6892,95 +7018,105 @@ class _CommentSheetState extends State<_CommentSheet> {
                               initialFor(widget.session.user.username),
                               style: TextStyle(
                                 color: isLight ? const Color(0xff444444) : Colors.white,
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
                             )
                           : null,
                     ),
-                    const SizedBox(width: 6),
-                    GestureDetector(
-                      onTap: _picking ? null : _pickImage,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(
-                          Icons.photo_outlined,
-                          size: 24,
-                          color: _picking
-                              ? (isLight ? const Color(0xffd0d0d0) : const Color(0xff444444))
-                              : (isLight ? const Color(0xff536471) : const Color(0xff71767b)),
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _pickGif,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(
-                          Icons.gif,
-                          size: 28,
-                          color: isLight ? const Color(0xff536471) : const Color(0xff71767b),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 10),
+                    // One bordered pill holding the field and, on its right,
+                    // the photo and GIF buttons (and send once there is
+                    // something to send).
                     Expanded(
                       child: ValueListenableBuilder<TextEditingValue>(
                         valueListenable: _controller,
                         builder: (context, value, _) {
                           final canSend =
                               value.text.trim().isNotEmpty || _imageUrl.isNotEmpty || _gifUrl.isNotEmpty;
-                          return TextField(
-                            controller: _controller,
-                            focusNode: _inputFocus,
-                            style: TextStyle(
-                              color: isLight ? Colors.black : Colors.white,
-                              fontSize: 14,
+                          final iconColor = isLight ? Colors.black : Colors.white;
+                          return Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            decoration: BoxDecoration(
+                              color: searchBarFill(isLight),
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(color: searchBarBorder(isLight)),
                             ),
-                            cursorColor: isLight ? Colors.black : Colors.white,
-                            decoration: InputDecoration(
-                              hintText: _replyingTo != null
-                                  ? AppLocalizations.of(context).replyToHint(_replyingTo!.author)
-                                  : AppLocalizations.of(context).addCommentHint,
-                              hintStyle: TextStyle(
-                                color: isLight
-                                    ? const Color(0xff8b95a3)
-                                    : const Color(0xff9a9a9a),
-                                fontSize: 14,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
-                              filled: true,
-                              fillColor: isLight
-                                  ? const Color(0xfff0f2f5)
-                                  : const Color(0xff141414),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: BorderSide.none,
-                              ),
-                              suffixIcon: canSend
-                                  ? _sending
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _controller,
+                                    focusNode: _inputFocus,
+                                    style: TextStyle(
+                                      color: isLight ? Colors.black : Colors.white,
+                                      fontSize: 14,
+                                    ),
+                                    cursorColor: isLight ? Colors.black : Colors.white,
+                                    decoration: InputDecoration(
+                                      hintText: _replyingTo != null
+                                          ? AppLocalizations.of(context).replyToHint(_replyingTo!.author)
+                                          : AppLocalizations.of(context).addCommentHint,
+                                      hintStyle: TextStyle(
+                                        color: isLight
+                                            ? const Color(0xff8b95a3)
+                                            : const Color(0xff9a9a9a),
+                                        fontSize: 14,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 18, vertical: 12),
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                    ),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: _picking ? null : _pickImage,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                    child: Image.asset(
+                                      'assets/image_icon.png',
+                                      height: 22,
+                                      color: _picking
+                                          ? (isLight ? const Color(0xffd0d0d0) : const Color(0xff444444))
+                                          : iconColor,
+                                      colorBlendMode: BlendMode.srcIn,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: _pickGif,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                    child: Image.asset(
+                                      'assets/gif_icon.png',
+                                      height: 22,
+                                      color: iconColor,
+                                      colorBlendMode: BlendMode.srcIn,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                ),
+                                if (canSend)
+                                  _sending
                                       ? const Padding(
-                                          padding: EdgeInsets.all(10),
+                                          padding: EdgeInsets.symmetric(horizontal: 8),
                                           child: SizedBox(
                                             width: 18,
                                             height: 18,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2),
+                                            child: CircularProgressIndicator(strokeWidth: 2),
                                           ),
                                         )
                                       : GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
                                           onTap: _send,
                                           child: Padding(
-                                            padding: const EdgeInsets.all(8),
+                                            padding: const EdgeInsets.symmetric(horizontal: 4),
                                             child: Container(
                                               width: 34,
                                               height: 34,
@@ -6991,8 +7127,9 @@ class _CommentSheetState extends State<_CommentSheet> {
                                               child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
                                             ),
                                           ),
-                                        )
-                                  : null,
+                                        ),
+                                const SizedBox(width: 8),
+                              ],
                             ),
                           );
                         },

@@ -98,6 +98,16 @@ flutter:
   generate: true
   assets:
     - assets/neat_logo.png
+    - assets/send_icon.png
+    - assets/bookmark_icon.png
+    - assets/comment_icon.png
+    - assets/bookmark_filled_icon.png
+    - assets/image_icon.png
+    - assets/gif_icon.png
+    - assets/image_icon_bold.png
+    - assets/gif_icon_bold.png
+    - assets/camera_icon_bold.png
+    - assets/video_icon_bold.png
     - assets/mapkit.js
     - assets/instagram.svg
     - assets/whatsapp.svg
