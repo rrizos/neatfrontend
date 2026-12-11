@@ -3896,11 +3896,10 @@ class _LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
-    // The PNG carries ~30% transparent margin, so a 132px box is a ~92px glyph:
-    // bigger than before while the bar itself is 12px shorter.
+    // The PNG carries ~30% transparent margin, so a 100px box is a ~70px glyph.
     return Image.asset(
       'assets/neat_logo.png',
-      height: 132,
+      height: 100,
       fit: BoxFit.contain,
       color: isLight ? Colors.black : Colors.white,
       colorBlendMode: BlendMode.srcIn,
