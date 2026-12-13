@@ -35,8 +35,7 @@ It publishes the website only. The backend deploys separately — see the
 `landing/index.html` is a single self-contained file with an EL/EN switch that
 swaps the Greek markup for text from an English dictionary in the page itself.
 English is the default; a saved choice of Greek is honoured. The language is
-picked before first paint. The app screenshots are inlined as images in the HTML, so
-the page has no other requests to make.
+picked before first paint. The page's images are in `landing/img/`.
 
 ## Terms and Privacy
 
