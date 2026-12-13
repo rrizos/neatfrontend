@@ -8,11 +8,11 @@ import 'api.dart';
 /// the text can be revised by redeploying neatapp.gr instead of shipping a new
 /// build. The source copy is in landing/legal/ — see docs/website.md.
 ///
-/// The pages are Greek by default and take ?lang=en, matching the app's own
-/// language switch.
+/// The pages are English by default, so the app always says which language it
+/// is in with ?lang=, matching its own language switch.
 Uri _legalUri(BuildContext context, String path) {
   final english = Localizations.localeOf(context).languageCode == 'en';
-  return Uri.parse('$webBaseUrl$path${english ? '?lang=en' : ''}');
+  return Uri.parse('$webBaseUrl$path?lang=${english ? 'en' : 'el'}');
 }
 
 Future<void> _open(BuildContext context, String path) async {

@@ -137,10 +137,9 @@ STYLES = """
   .doc-lang[hidden] { display: none; }
 """
 
-# Same decision the landing page makes, in the same order, so a visitor who
-# lands in English and clicks through to the policy stays in English. `?lang=`
-# sits above everything because it is an explicit request — the app links to
-# the policy that way.
+# Same decision the landing page makes, so a choice made there holds on the
+# policy too. English is the default. `?lang=` sits above everything because it
+# is an explicit request.
 HEAD_SCRIPT = """<script>
 (function () {
   try {
@@ -149,30 +148,7 @@ HEAD_SCRIPT = """<script>
     try { saved = localStorage.getItem('neatLang'); } catch (e) {}
     if (saved !== 'el' && saved !== 'en') saved = null;
 
-    var country = '';
-    var m = document.cookie.match(/(?:^|;\\s*)neat_country=([A-Za-z]{2})(?:;|$)/);
-    if (m) country = m[1].toUpperCase();
-
-    var lang;
-    if (q === 'en' || q === 'el') {
-      lang = q;
-    } else if (saved) {
-      lang = saved;
-    } else if (country) {
-      lang = country === 'GR' ? 'el' : 'en';
-    } else {
-      var greek = false;
-      var langs = navigator.languages || [navigator.language || ''];
-      for (var i = 0; i < langs.length; i++) {
-        if (String(langs[i]).toLowerCase().indexOf('el') === 0) { greek = true; break; }
-      }
-      if (!greek) {
-        try {
-          greek = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Athens';
-        } catch (e) {}
-      }
-      lang = greek ? 'el' : 'en';
-    }
+    var lang = q === 'en' || q === 'el' ? q : saved || 'en';
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-lang', lang);
   } catch (e) {}
@@ -198,7 +174,7 @@ BODY_SCRIPT = """<script>
       // Shared with the landing page, so the choice holds across the site.
       try { localStorage.setItem('neatLang', lang); } catch (e) {}
       var url = new URL(location.href);
-      if (lang === 'el') url.searchParams.delete('lang'); else url.searchParams.set('lang', lang);
+      if (lang === 'en') url.searchParams.delete('lang'); else url.searchParams.set('lang', lang);
       history.replaceState(null, '', url);
     }
   }

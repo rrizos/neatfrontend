@@ -6,43 +6,15 @@
 <title>Neat — Μία εφαρμογή, τα πάντα για την περιοχή σου</title>
 <meta name="description" content="Το Neat χωρίζει την Ελλάδα σε πόλεις, η καθεμία με το δικό της feed. Ποστάρεις στη δική σου, βλέπεις όλες τις υπόλοιπες.">
 <script>
-/* Picks the language before first paint, so an English visitor never sees the
-   Greek copy flash past.
-
-   Order of authority:
-     1. an explicit choice the visitor made with the EL/EN toggle
-     2. the country nginx resolved from their IP (the `neat_country` cookie) —
-        this is what makes a VPN change the language
-     3. browser locale / time zone, when there is no country to go on
-        (cookies blocked, a private address, or an IP the database misses) */
+/* Picks the language before first paint, so the Greek markup never flashes past
+   an English reader. English is the default; Greek is shown only to a visitor
+   who chose it with the EL/EN toggle. */
 (function () {
   try {
     var saved = localStorage.getItem('neatLang');
     if (saved !== 'el' && saved !== 'en') saved = null;
 
-    var country = '';
-    var m = document.cookie.match(/(?:^|;\s*)neat_country=([A-Za-z]{2})(?:;|$)/);
-    if (m) country = m[1].toUpperCase();
-
-    var lang;
-    if (saved) {
-      lang = saved;
-    } else if (country) {
-      lang = country === 'GR' ? 'el' : 'en';
-    } else {
-      var greek = false;
-      var langs = navigator.languages || [navigator.language || ''];
-      for (var i = 0; i < langs.length; i++) {
-        if (String(langs[i]).toLowerCase().indexOf('el') === 0) { greek = true; break; }
-      }
-      if (!greek) {
-        try {
-          greek = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Athens';
-        } catch (e) {}
-      }
-      lang = greek ? 'el' : 'en';
-    }
-
+    var lang = saved || 'en';
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-lang', lang);
     if (lang === 'en') document.documentElement.className += ' i18n-wait';
