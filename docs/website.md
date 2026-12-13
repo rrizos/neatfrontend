@@ -37,6 +37,12 @@ swaps the Greek markup for text from an English dictionary in the page itself.
 English is the default; a saved choice of Greek is honoured. The language is
 picked before first paint. The page's images are in `landing/img/`.
 
+## Store clicks
+
+Tapping a store button requests `/t/appstore` or `/t/googleplay`, and the
+desktop QR code opens `/?get`, so all three show up in nginx's access log.
+`tools/store_clicks.sh` counts them.
+
 ## Terms and Privacy
 
 `landing/legal/{terms,privacy}.{el,en}.txt` are the single source of truth.

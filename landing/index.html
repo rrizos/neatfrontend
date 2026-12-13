@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Neat · Μία εφαρμογή, τα πάντα για την περιοχή σου</title>
-<meta name="description" content="Κάθε πόλη και κάθε νησί της Ελλάδας έχει το δικό του feed στη Neat. Δες τι γίνεται εκεί που ζεις, τα Virals της πόλης σου και τι κάνουμε απόψε. Δωρεάν για iPhone και Android.">
+<title>Neat · One app, everything around you</title>
+<meta name="description" content="Every city and island in Greece has its own feed on Neat. See what&#39;s happening where you live, your city&#39;s Virals and what to do tonight. Free for iPhone and Android.">
 <meta name="theme-color" content="#0a0d18">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Neat">
 <meta property="og:url" content="https://neatapp.gr/">
-<meta property="og:title" content="Neat · Μία εφαρμογή, τα πάντα για την περιοχή σου">
-<meta property="og:description" content="Κάθε πόλη και κάθε νησί της Ελλάδας, με το δικό του feed. Δωρεάν για iPhone και Android.">
+<meta property="og:title" content="Neat · One app, everything around you">
+<meta property="og:description" content="Every city and island in Greece, each with its own feed. Free for iPhone and Android.">
 <meta property="og:image" content="https://neatapp.gr/brand/og-default.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,6 +24,12 @@
      2. an explicit choice the visitor made with the ΕΛ/EN toggle
      3. otherwise English */
 (function () {
+  // The QR code on the desktop page points at ?get: send a phone to its store.
+  if (/[?&]get\b/.test(location.search)) {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua)) return location.replace('https://apps.apple.com/gr/app/neat-%CF%83%CF%85%CE%BD%CE%B4%CE%AD%CF%83%CE%BF%CF%85-%CE%BC%CE%B5-%CF%84%CE%B7%CE%BD-%CF%80%CF%8C%CE%BB%CE%B7-%CF%83%CE%BF%CF%85/id6748038152');
+    if (/Android/.test(ua)) return location.replace('https://play.google.com/store/apps/details?id=gr.app.neat');
+  }
   var root = document.documentElement;
   root.className += ' js';
   try {
@@ -159,6 +165,9 @@
   .hero h1 span { display: block; color: rgba(255, 255, 255, 0.78); }
   .hero .deck { margin-top: 24px; font-size: 19px; line-height: 1.55; color: rgba(255, 255, 255, 0.92); max-width: 31em; }
   .hero .store-row { margin-top: 34px; }
+  .qr { display: flex; align-items: center; gap: 14px; margin-top: 22px; max-width: 320px; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
+  .qr svg { width: 104px; height: 104px; flex: none; border-radius: 10px; }
+  @media (max-width: 960px), (pointer: coarse) { .qr { display: none; } }
   .hero .free { margin-top: 16px; font-size: 14.5px; color: rgba(255, 255, 255, 0.8); }
   .hero-visual { position: relative; display: flex; justify-content: center; }
   .hero-visual .phone-fit { --z: .78; }
@@ -618,6 +627,10 @@
             <span class="store-text"><small data-en="GET IT ON">ΔΙΑΘΕΣΙΜΟ ΣΤΟ</small><b>Google Play</b></span>
           </a>
         </div>
+        <div class="qr">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" class="segno"><path fill="#fff" d="M0 0h29v29h-29z"/><path class="qrline" stroke="#0a0d18" d="M2 2.5h7m1 0h1m1 0h1m1 0h2m4 0h7m-25 1h1m5 0h1m3 0h1m2 0h1m2 0h1m1 0h1m5 0h1m-25 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m3 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h5m4 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h2m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m-25 1h1m5 0h1m1 0h1m2 0h4m3 0h1m5 0h1m-25 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-16 1h1m1 0h1m2 0h3m-17 1h1m1 0h1m3 0h2m1 0h2m3 0h1m1 0h1m2 0h1m2 0h1m1 0h1m-23 1h1m4 0h3m3 0h3m2 0h2m1 0h1m1 0h2m-24 1h2m3 0h2m7 0h2m1 0h2m1 0h2m1 0h1m-24 1h2m4 0h5m2 0h1m2 0h1m1 0h3m-22 1h2m4 0h3m2 0h1m3 0h1m2 0h2m4 0h1m-22 1h2m2 0h1m1 0h2m4 0h2m1 0h2m3 0h2m-25 1h8m2 0h2m3 0h4m2 0h2m1 0h1m-20 1h1m2 0h1m1 0h1m3 0h1m2 0h1m1 0h3m-22 1h2m1 0h1m1 0h5m1 0h2m2 0h6m2 0h1m-16 1h1m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-25 1h7m1 0h3m1 0h2m2 0h1m1 0h1m1 0h1m3 0h1m-25 1h1m5 0h1m4 0h2m1 0h3m3 0h1m2 0h2m-25 1h1m1 0h3m1 0h1m2 0h1m2 0h1m2 0h6m3 0h1m-25 1h1m1 0h3m1 0h1m2 0h1m4 0h2m1 0h1m2 0h1m1 0h2m-24 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m2 0h3m1 0h2m-25 1h1m5 0h1m3 0h1m5 0h2m1 0h2m-21 1h7m1 0h2m1 0h4m1 0h3m2 0h1m2 0h1"/></svg>
+          <span data-en="Scan with your phone to get Neat">Σκάναρε με το κινητό σου για να κατεβάσεις τη Neat</span>
+        </div>
         <p class="tiktok-hint" id="tiktokHint"></p>
         <p class="free" data-en="Free on iPhone and Android.">Δωρεάν για iPhone και Android.</p>
       </div>
@@ -625,7 +638,7 @@
       <div class="hero-visual" aria-hidden="true">
         <div class="float float-viral">
           <div class="rank"><i></i><span data-en="#1 Viral today">#1 Viral σήμερα</span></div>
-          <div data-en="ticket inspectors are back guys watch outtt!!">ξανα αρχισαν οι ελεγκτες μαγκες προσοχηη!!</div>
+          <div data-en="the sunset at the waterfront is unreal today, go now 🌅">το ηλιοβασίλεμα στην παραλία σήμερα είναι άπαιχτο, τρέξτε 🌅</div>
           <div class="muted" data-en="♥ 48 · Thessaloniki">♥ 48 · Θεσσαλονίκη</div>
         </div>
         <div class="float float-event">
@@ -742,7 +755,7 @@
               <span class="who"><b>mariaa.p</b><small data-en="1h">1ω</small></span>
               <span class="follow" data-en="Follow">Ακολούθησε</span>
             </div>
-            <div class="post-text" data-en="guys there's probably gonna be beef in peristeri tomorrow">παιδιά μάλλον αύριο θα έχει beef στο περιστέρι</div>
+            <div class="post-text" data-en="guys a new coffee place opened in Peristeri, so worth it ☕">παιδιά άνοιξε καινούριο καφέ στο Περιστέρι, αξίζει πολύ ☕</div>
             <div class="post-acts">
               <span class="liked"><svg class="ico"><use href="#i-heart"/></svg>24</span>
               <span><svg class="ico"><use href="#i-comment"/></svg>11</span>
@@ -852,7 +865,7 @@
                 <div class="rank-bar r1">#1</div>
                 <div class="post">
                   <div class="post-head"><span class="av" style="background:linear-gradient(135deg,#22c1c3,#2d7bf0)">T</span><span class="who"><b>thanos.th</b><small data-en="2d">2η</small></span><svg class="ico more"><use href="#i-more"/></svg></div>
-                  <div class="post-text" data-en="ticket inspectors are back guys watch outtt!!">ξανα αρχισαν οι ελεγκτες μαγκες προσοχηη!!</div>
+                  <div class="post-text" data-en="the sunset at the waterfront is unreal today, go now 🌅">το ηλιοβασίλεμα στην παραλία σήμερα είναι άπαιχτο, τρέξτε 🌅</div>
                   <div class="post-acts"><span class="liked"><svg class="ico"><use href="#i-heart"/></svg>48</span><span><svg class="ico"><use href="#i-comment"/></svg>21</span><span><svg class="ico"><use href="#i-send"/></svg>9</span></div>
                 </div>
                 <div class="rank-bar r2">#2</div>
@@ -999,11 +1012,11 @@
                   <div class="stamp" data-en="Today 18:24">Σήμερα 18:24</div>
                   <div class="shared">
                     <div class="sh-head"><span class="av" style="background:linear-gradient(135deg,#22c1c3,#2d7bf0)">T</span>thanos.th</div>
-                    <p data-en="ticket inspectors are back guys watch outtt!!">ξανα αρχισαν οι ελεγκτες μαγκες προσοχηη!!</p>
+                    <p data-en="the sunset at the waterfront is unreal today, go now 🌅">το ηλιοβασίλεμα στην παραλία σήμερα είναι άπαιχτο, τρέξτε 🌅</p>
                   </div>
-                  <div class="msg in last" data-en="did you see this 😂">το είδες αυτό 😂</div>
+                  <div class="msg in last" data-en="did you see this 😍">το είδες αυτό 😍</div>
                   <div class="gap"></div>
-                  <div class="msg out last" data-en="yesss it saved me on the 10 today">ναιιι με έσωσε σήμερα στο 10</div>
+                  <div class="msg out last" data-en="yesss shall we go tomorrow?">ναιιι πάμε αύριο;</div>
                   <div class="gap"></div>
                   <div class="msg in last voice"><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span><span class="wave"><i class="p" style="height:6px"></i><i class="p" style="height:22px"></i><i class="p" style="height:21px"></i><i class="p" style="height:11px"></i><i class="p" style="height:8px"></i><i class="p" style="height:13px"></i><i class="p" style="height:17px"></i><i class="p" style="height:7px"></i><i class="p" style="height:22px"></i><i class="p" style="height:25px"></i><i style="height:15px"></i><i style="height:13px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:7px"></i><i style="height:19px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:21px"></i><i style="height:14px"></i><i style="height:6px"></i><i style="height:12px"></i><i style="height:19px"></i><i style="height:14px"></i><i style="height:17px"></i><i style="height:25px"></i><i style="height:20px"></i><i style="height:8px"></i><i style="height:12px"></i></span><small>0:14</small></div>
                   <div class="gap"></div>
@@ -1101,7 +1114,7 @@
       </div>
       <div class="foot-col">
         <h4 data-en="Company">Εταιρεία</h4>
-        <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=neatgreece@gmail.com" target="_blank" rel="noopener noreferrer" data-en="Contact">Επικοινωνία</a>
+        <a href="mailto:neatgreece@gmail.com" data-en="Contact">Επικοινωνία</a>
         <a href="https://www.instagram.com/neatappp?igsh=bGhmOWViZHZyNTU4" target="_blank" rel="noopener noreferrer">Instagram</a>
         <a href="https://www.tiktok.com/@neatapp?_r=1&amp;_t=ZN-98UBkjAirhu" target="_blank" rel="noopener noreferrer">TikTok</a>
       </div>
@@ -1200,6 +1213,15 @@
   apply(document.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'el');
   document.documentElement.className = document.documentElement.className.replace(/\bi18n-wait\b/, '');
 })();
+
+/* Counts store-button taps: each one requests a tiny file, which shows up in the
+   server's access log. No cookies, no third party. See tools/store_clicks.sh. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('.store-badge');
+  if (!a || !window.fetch) return;
+  var store = a.href.indexOf('apple.com') > -1 ? 'appstore' : 'googleplay';
+  fetch('/t/' + store, { cache: 'no-store', keepalive: true }).catch(function () {});
+});
 
 /* Small screens show one city feed at a time; the switch picks which. */
 (function () {

@@ -14,7 +14,7 @@
 set -euo pipefail
 
 HOST="${NEAT_DEPLOY_HOST:-bitnami@63.181.201.175}"
-KEY="${NEAT_DEPLOY_KEY:-$HOME/Desktop/LightsailDefaultKey-eu-central-1-2.pem}"
+KEY="${NEAT_DEPLOY_KEY:-$HOME/Desktop/LightsailDefaultKey-eu-central-1.pem}"
 REMOTE_ROOT="/home/bitnami/neat-web"
 
 cd "$(dirname "$0")/.."

@@ -18,7 +18,7 @@ INK = (238, 241, 251)
 INK_SOFT = (167, 176, 208)
 BLUE = (80, 137, 255)
 
-TAGLINE = 'Μία εφαρμογή, τα πάντα για την περιοχή σου.'
+TAGLINE = 'One app, everything around you.'
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
