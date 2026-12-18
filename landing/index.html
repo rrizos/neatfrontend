@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Neat · One app, everything around you</title>
-<meta name="description" content="Every city and island in Greece has its own feed on Neat. See what&#39;s happening where you live, your city&#39;s Virals and what to do tonight. Free for iPhone and Android.">
+<meta name="description" content="Every city and island in Greece has its own feed on Neat. See what&#39;s happening where you live, check your city&#39;s Virals and find something to do tonight. Free on iPhone and Android.">
 <meta name="theme-color" content="#0a0d18">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Neat">
@@ -519,15 +519,12 @@
     .store-text small { font-size: 9.5px; }
     .store-text b { font-size: 16px; }
     .hero .free { font-size: 13.5px; }
-    .hero-visual .phone-fit { --z: .7; }
+    .hero-visual .phone-fit { --z: var(--mz-hero, .7); }
     .hero-greece { width: 120%; right: -30%; top: auto; bottom: 0; opacity: .6; }
     .hero .deck-full { display: none; }
     .hero .deck-short { display: block; }
-    /* phones: show the top of each mock-up and fade the rest */
-    .hero-visual { margin-top: 30px; height: 430px; overflow: hidden; align-items: flex-start; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-    .hero-grid { padding-bottom: 0; }
-    .stage { height: 500px; align-items: flex-start; padding-bottom: 0; }
-    .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(transparent, #0b0f1d); pointer-events: none; }
+    .hero-grid { padding-bottom: 36px; }
+    .hero-visual { margin-top: 34px; }
     .more summary { pointer-events: auto; cursor: pointer; justify-content: space-between; text-align: left; padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
     .more summary h2 { font-size: 19px; }
     .more summary > svg { display: block; width: 20px; height: 20px; flex: none; }
@@ -540,7 +537,7 @@
     .tags { margin-top: 22px; }
     .tags li { font-size: 13.5px; padding: 7px 12px; }
     .stage { padding: 32px 12px; border-radius: 26px; }
-    .stage .phone-fit { --z: .7; }
+    .stage .phone-fit { --z: var(--mz-stage, .7); }
     .map-stage { border-radius: 26px; }
     .extras li { font-size: 15px; padding: 13px 2px; }
     .faq summary { font-size: 15px; padding: 17px 0; }
@@ -637,8 +634,8 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <h1><span data-en="One app," style="color:#fff">Μία εφαρμογή,</span> <span data-en="everything around you.">τα πάντα για την περιοχή σου.</span></h1>
-        <p class="deck deck-full" data-en="Neat is the first social app made for where you live. Instead of only seeing what's going on in the rest of the world, you see what's happening around you first.">Η Neat είναι το πρώτο social app αφιερωμένο στην περιοχή σου. Αντί να βλέπεις μόνο τι γίνεται στον υπόλοιπο κόσμο, βλέπεις πρώτα τι συμβαίνει εκεί που ζεις.</p>
-        <p class="deck deck-short" data-en="The first social app made for where you live.">Το πρώτο social app αφιερωμένο στην περιοχή σου.</p>
+        <p class="deck deck-full" data-en="Most social apps show you the whole world. Neat starts with your own city.">Οι περισσότερες εφαρμογές σου δείχνουν όλο τον κόσμο. Η Neat ξεκινά από την πόλη σου.</p>
+        <p class="deck deck-short" data-en="Social media for the city you live in.">Social media για την πόλη που ζεις.</p>
         <div class="store-row">
           <a class="store-badge" href="https://apps.apple.com/gr/app/neat-%CF%83%CF%85%CE%BD%CE%B4%CE%AD%CF%83%CE%BF%CF%85-%CE%BC%CE%B5-%CF%84%CE%B7%CE%BD-%CF%80%CF%8C%CE%BB%CE%B7-%CF%83%CE%BF%CF%85/id6748038152?l=el" data-en-href="https://apps.apple.com/gr/app/neat-%CF%83%CF%85%CE%BD%CE%B4%CE%AD%CF%83%CE%BF%CF%85-%CE%BC%CE%B5-%CF%84%CE%B7%CE%BD-%CF%80%CF%8C%CE%BB%CE%B7-%CF%83%CE%BF%CF%85/id6748038152?l=en-GB" target="_blank" rel="noopener noreferrer">
             <svg class="store-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.462 2.15-1.223 2.9-.84.83-2.13 1.47-3.2 1.38-.14-1.09.45-2.24 1.19-2.96.8-.8 2.17-1.42 3.16-1.32zM20.6 17.14c-.5 1.15-.74 1.67-1.38 2.68-.9 1.42-2.16 3.19-3.73 3.2-1.4.02-1.76-.92-3.66-.91-1.9.01-2.3.93-3.7.92-1.57-.02-2.77-1.62-3.67-3.04C1.68 16.9 1 12.99 2.6 10.4c1.13-1.83 2.9-2.9 4.56-2.9 1.7 0 2.77.94 4.18.94 1.36 0 2.2-.94 4.18-.94 1.48 0 3.05.81 4.17 2.2-3.67 2-3.08 7.24 1.11 9.44-.35.94-.55 1.36-1 2z"/></svg>
@@ -651,7 +648,7 @@
         </div>
         <div class="qr">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" class="segno"><path fill="#fff" d="M0 0h29v29h-29z"/><path class="qrline" stroke="#0a0d18" d="M2 2.5h7m1 0h1m1 0h1m1 0h2m4 0h7m-25 1h1m5 0h1m3 0h1m2 0h1m2 0h1m1 0h1m5 0h1m-25 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m3 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h5m4 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h2m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m-25 1h1m5 0h1m1 0h1m2 0h4m3 0h1m5 0h1m-25 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-16 1h1m1 0h1m2 0h3m-17 1h1m1 0h1m3 0h2m1 0h2m3 0h1m1 0h1m2 0h1m2 0h1m1 0h1m-23 1h1m4 0h3m3 0h3m2 0h2m1 0h1m1 0h2m-24 1h2m3 0h2m7 0h2m1 0h2m1 0h2m1 0h1m-24 1h2m4 0h5m2 0h1m2 0h1m1 0h3m-22 1h2m4 0h3m2 0h1m3 0h1m2 0h2m4 0h1m-22 1h2m2 0h1m1 0h2m4 0h2m1 0h2m3 0h2m-25 1h8m2 0h2m3 0h4m2 0h2m1 0h1m-20 1h1m2 0h1m1 0h1m3 0h1m2 0h1m1 0h3m-22 1h2m1 0h1m1 0h5m1 0h2m2 0h6m2 0h1m-16 1h1m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-25 1h7m1 0h3m1 0h2m2 0h1m1 0h1m1 0h1m3 0h1m-25 1h1m5 0h1m4 0h2m1 0h3m3 0h1m2 0h2m-25 1h1m1 0h3m1 0h1m2 0h1m2 0h1m2 0h6m3 0h1m-25 1h1m1 0h3m1 0h1m2 0h1m4 0h2m1 0h1m2 0h1m1 0h2m-24 1h1m1 0h3m1 0h1m1 0h1m2 0h3m1 0h2m2 0h3m1 0h2m-25 1h1m5 0h1m3 0h1m5 0h2m1 0h2m-21 1h7m1 0h2m1 0h4m1 0h3m2 0h1m2 0h1"/></svg>
-          <span data-en="Scan with your phone to get Neat">Σκάναρε με το κινητό σου για να κατεβάσεις τη Neat</span>
+          <span data-en="Scan to get Neat on your phone">Σκάναρε για να κατεβάσεις τη Neat στο κινητό σου</span>
         </div>
         <p class="tiktok-hint" id="tiktokHint"></p>
         <p class="free" data-en="Free on iPhone and Android.">Δωρεάν για iPhone και Android.</p>
@@ -747,7 +744,7 @@
     <div class="wrap">
       <div class="head-center reveal">
         <h2 data-en="Every city in Greece has its own For You Page!">Κάθε πόλη της Ελλάδας, ένα διαφορετικό For You Page!</h2>
-        <p class="lede" data-en="Every city and every island has its own feed. You post in yours, and you're the first to see what's going on around you, from the serious stuff to the silliest.">Κάθε πόλη και κάθε νησί έχει το δικό του feed. Ποστάρεις στη δική σου και μαθαίνεις πρώτος τι γίνεται γύρω σου, από τα σοβαρά μέχρι τα πιο χαζά.</p>
+        <p class="lede" data-en="Every city and island has its own feed. You post in yours and see what's going on around you, from the serious stuff to the silly stuff.">Κάθε πόλη και κάθε νησί έχει το δικό του feed. Ποστάρεις στη δική σου και βλέπεις τι γίνεται γύρω σου, από τα σοβαρά μέχρι τα πιο χαζά.</p>
       </div>
       <div class="city-switch" role="tablist" aria-label="Πόλεις" data-en-aria="Cities">
         <button type="button" role="tab" data-i="0" aria-selected="true" data-en="Athens">Αθήνα</button>
@@ -857,7 +854,7 @@
     <div class="wrap split flip">
       <div class="reveal">
         <h2 data-en="Your city's most viral posts!">Τα πιο viral της πόλης σου!</h2>
-        <p class="lede" data-en="Every day, week and month there's a new Top 10 for your city. See what everyone's talking about. Who knows, the next one could be yours.">Κάθε μέρα, εβδομάδα και μήνα βγαίνει το Top 10 της πόλης σου. Δες τι συζητάνε όλοι. Ποιος ξέρει, το επόμενο μπορεί να είναι δικό σου.</p>
+        <p class="lede" data-en="Every day, week and month your city gets a new Top 10. See what everyone's talking about, and maybe get in there yourself.">Κάθε μέρα, εβδομάδα και μήνα η πόλη σου βγάζει νέο Top 10. Δες τι συζητάνε όλοι, και ίσως μπεις κι εσύ.</p>
         <ul class="tags">
           <li data-en="Daily">Ημερήσιο</li>
           <li data-en="Weekly">Εβδομαδιαίο</li>
@@ -916,7 +913,7 @@
     <div class="wrap split">
       <div class="reveal">
         <h2 data-en="What are we doing tonight?">Τι κάνουμε απόψε;</h2>
-        <p class="lede" data-en="Gigs, stand-up, theatre, matches, and whatever people in your city are putting on. Tap Attend and you'll see which of your friends are going.">Συναυλίες, stand-up, θέατρο, αγώνες, και ό,τι οργανώνει ο κόσμος της πόλης σου. Πατάς «Θα παρευρεθώ» και βλέπεις ποιοι φίλοι σου πάνε.</p>
+        <p class="lede" data-en="Concerts, stand-up, theatre, matches and whatever else people in your city put on. Tap Attend to see which of your friends are going.">Συναυλίες, stand-up, θέατρο, αγώνες, και ό,τι οργανώνει ο κόσμος της πόλης σου. Πατάς «Θα παρευρεθώ» και βλέπεις ποιοι φίλοι σου πάνε.</p>
         <ul class="tags">
           <li data-en="Official">Επίσημες</li>
           <li data-en="Community">Της κοινότητας</li>
@@ -973,8 +970,8 @@
     <div class="wrap split flip">
       <div class="reveal">
         <h2 data-en="Be a visitor in any city in Greece.">Γίνε επισκέπτης σε οποιαδήποτε πόλη της Ελλάδας.</h2>
-        <p class="lede" data-en="Tap a city on the map and you're in its feed. As a visitor you can see everything, but you can't post, like or comment. That way only the people who live there do the talking.">Πάτα μια πόλη στον χάρτη και είσαι μέσα στο feed της. Σαν επισκέπτης βλέπεις τα πάντα, αλλά δεν κάνεις posts, likes ή σχόλια. Έτσι σε κάθε πόλη μιλάνε μόνο όσοι μένουν εκεί.</p>
-        <p class="lede" data-en="The pins change colour too, so you can tell where something's going on right now.">Οι πινέζες αλλάζουν και χρώμα, για να βλέπεις πού γίνεται κάτι αυτή τη στιγμή.</p>
+        <p class="lede" data-en="Tap a city on the map to look around its feed. You can see everything, but you can't post, like or comment, so the only people talking in a city are the ones who live there.">Πάτα μια πόλη στον χάρτη και είσαι μέσα στο feed της. Σαν επισκέπτης βλέπεις τα πάντα, αλλά δεν κάνεις posts, likes ή σχόλια. Έτσι σε κάθε πόλη μιλάνε μόνο όσοι μένουν εκεί.</p>
+        <p class="lede" data-en="The pin colours show where things are busy right now.">Οι πινέζες αλλάζουν και χρώμα, για να βλέπεις πού γίνεται κάτι αυτή τη στιγμή.</p>
         <div class="legend">
           <span><i style="background:var(--heat-0)"></i><span data-en="quiet">ήσυχα</span></span>
           <span><i style="background:var(--heat-1)"></i><span data-en="busy">έχει κίνηση</span></span>
@@ -1007,7 +1004,7 @@
     <div class="wrap split">
       <div class="reveal">
         <h2 data-en="Message anyone from your city.">Στείλε μήνυμα σε όποιον είναι από την πόλη σου.</h2>
-        <p class="lede" data-en="Voice notes, GIFs, reactions, and photos that can be seen once and then they're gone.">Ηχητικά, GIF, αντιδράσεις, και φωτογραφίες που βλέπονται μία φορά και μετά σβήνονται.</p>
+        <p class="lede" data-en="Voice notes, GIFs, reactions, and photos that disappear after one view.">Ηχητικά, GIF, αντιδράσεις, και φωτογραφίες που βλέπονται μία φορά και μετά σβήνονται.</p>
         <ul class="tags">
           <li data-en="Voice notes">Ηχητικά</li>
           <li data-en="View once">Μία προβολή</li>
@@ -1065,11 +1062,11 @@
   <section class="block" id="more">
     <div class="wrap">
       <details class="more reveal" open>
-        <summary><h2 data-en="Plus all the usual stuff.">Και φυσικά, όλα τα κλασικά.</h2><svg class="ico" viewBox="0 0 24 24"><use href="#i-x"/></svg></summary>
+        <summary><h2 data-en="And all the basics.">Και φυσικά, όλα τα κλασικά.</h2><svg class="ico" viewBox="0 0 24 24"><use href="#i-x"/></svg></summary>
         <ul class="extras">
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-image"/></svg><span data-en="Up to 4 photos or videos per post (videos up to 3 minutes)">Μέχρι 4 φωτογραφίες ή βίντεο σε κάθε post (βίντεο ως 3 λεπτά)</span></li>
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poll"/></svg><span data-en="Polls with 2 to 4 options">Ψηφοφορίες με 2 έως 4 επιλογές</span></li>
-        <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-comment"/></svg><span data-en="Comments, replies and GIFs in the comments">Σχόλια, απαντήσεις και GIF μέσα στα σχόλια</span></li>
+        <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-comment"/></svg><span data-en="Comments, replies and GIFs in comments">Σχόλια, απαντήσεις και GIF μέσα στα σχόλια</span></li>
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg><span data-en="Notifications for likes, comments and new followers">Ειδοποιήσεις για likes, σχόλια και νέους followers</span></li>
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg><span data-en="Share to Instagram, WhatsApp, Threads, Telegram and Facebook">Share σε Instagram, WhatsApp, Threads, Telegram και Facebook</span></li>
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bookmark"/></svg><span data-en="Save posts and find them on your profile">Αποθηκεύεις posts και τα βρίσκεις στο προφίλ σου</span></li>
@@ -1101,8 +1098,8 @@
   <section class="block" id="get">
     <div class="wrap">
       <div class="cta-card reveal">
-        <h2 data-en="The most interesting thing that happened in your city today might never show up on any other social app.">Το πιο ενδιαφέρον πράγμα που έγινε σήμερα στην πόλη σου μπορεί να μην εμφανιστεί ποτέ στα άλλα social.</h2>
-        <p data-en="Get Neat and don't miss a thing.">Κατέβασε την Neat και μη χάνεις τίποτα.</p>
+        <h2 data-en="The most interesting thing that happened in your city today probably won't show up on any other app.">Το πιο ενδιαφέρον πράγμα που έγινε σήμερα στην πόλη σου μάλλον δεν θα το δεις σε άλλη εφαρμογή.</h2>
+        <p data-en="Get Neat.">Κατέβασε τη Neat.</p>
         <div class="store-row">
           <a class="store-badge" href="https://apps.apple.com/gr/app/neat-%CF%83%CF%85%CE%BD%CE%B4%CE%AD%CF%83%CE%BF%CF%85-%CE%BC%CE%B5-%CF%84%CE%B7%CE%BD-%CF%80%CF%8C%CE%BB%CE%B7-%CF%83%CE%BF%CF%85/id6748038152?l=el" data-en-href="https://apps.apple.com/gr/app/neat-%CF%83%CF%85%CE%BD%CE%B4%CE%AD%CF%83%CE%BF%CF%85-%CE%BC%CE%B5-%CF%84%CE%B7%CE%BD-%CF%80%CF%8C%CE%BB%CE%B7-%CF%83%CE%BF%CF%85/id6748038152?l=en-GB" target="_blank" rel="noopener noreferrer">
             <svg class="store-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.462 2.15-1.223 2.9-.84.83-2.13 1.47-3.2 1.38-.14-1.09.45-2.24 1.19-2.96.8-.8 2.17-1.42 3.16-1.32zM20.6 17.14c-.5 1.15-.74 1.67-1.38 2.68-.9 1.42-2.16 3.19-3.73 3.2-1.4.02-1.76-.92-3.66-.91-1.9.01-2.3.93-3.7.92-1.57-.02-2.77-1.62-3.67-3.04C1.68 16.9 1 12.99 2.6 10.4c1.13-1.83 2.9-2.9 4.56-2.9 1.7 0 2.77.94 4.18.94 1.36 0 2.2-.94 4.18-.94 1.48 0 3.05.81 4.17 2.2-3.67 2-3.08 7.24 1.11 9.44-.35.94-.55 1.36-1 2z"/></svg>
@@ -1150,7 +1147,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <div class="foot-copy" data-en="© 2026 Neat. Made with love for every Greek city.">© 2026 Neat. Με αγάπη για κάθε ελληνική πόλη.</div>
+      <div class="foot-copy" data-en="© 2026 Neat">© 2026 Neat</div>
       <div class="social-row">
         <a href="https://www.instagram.com/neatappp?igsh=bGhmOWViZHZyNTU4" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a>
         <a href="https://www.tiktok.com/@neatapp?_r=1&amp;_t=ZN-98UBkjAirhu" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.6 5.82c-1.05-1.02-1.68-2.4-1.72-3.82h-3.13v13.6c-.06 1.6-1.36 2.87-2.96 2.870-.5 0-.96-.13-1.38-.35-.94-.5-1.58-1.48-1.58-2.6 0-1.62 1.31-2.94 2.93-2.94.3 0 .59.05.86.13V9.4a6.08 6.08 0 0 0-.86-.06 6.16 6.16 0 0 0-6.16 6.16 6.16 6.16 0 0 0 6.16 6.16 6.16 6.16 0 0 0 6.16-6.16V9.01a9.15 9.15 0 0 0 5.34 1.71V7.6a5.6 5.6 0 0 1-3.66-1.78Z"/></svg></a>
@@ -1168,7 +1165,7 @@
     title: { el: 'Neat · Μία εφαρμογή, τα πάντα για την περιοχή σου', en: 'Neat · One app, everything around you' },
     desc: {
       el: 'Κάθε πόλη και κάθε νησί της Ελλάδας έχει το δικό του feed στη Neat. Δες τι γίνεται εκεί που ζεις, τα Virals της πόλης σου και τι κάνουμε απόψε. Δωρεάν για iPhone και Android.',
-      en: 'Every city and island in Greece has its own feed on Neat. See what’s happening where you live, your city’s Virals and what’s on tonight. Free on iPhone and Android.'
+      en: 'Every city and island in Greece has its own feed on Neat. See what’s happening where you live, check your city’s Virals and find something to do tonight. Free on iPhone and Android.'
     }
   };
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -1260,6 +1257,19 @@
   });
 })();
 
+/* On a phone, size each mock-up to the screen so the whole phone always shows. */
+(function () {
+  var root = document.documentElement;
+  function size() {
+    var w = window.innerWidth;
+    function z(room) { return Math.max(0.55, Math.min(0.9, (w - room) / 414)).toFixed(3); }
+    root.style.setProperty('--mz-hero', z(60));
+    root.style.setProperty('--mz-stage', z(86));
+  }
+  size();
+  window.addEventListener('resize', size);
+})();
+
 /* Tapping a city on the map shows its card. */
 (function () {
   var svg = document.querySelector('.map-svg'), card = document.querySelector('.city-card');
@@ -1313,7 +1323,7 @@
 (function () {
   var now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   var list = new Date(y, m, d + 1);
-  var feature = new Date(y, m, d + 2);
+  var feature = new Date(y, m, d + 1);
   feature.setDate(feature.getDate() + (6 - feature.getDay() + 7) % 7);
   function fill() {
     var en = document.documentElement.lang === 'en', loc = en ? 'en-GB' : 'el-GR';
